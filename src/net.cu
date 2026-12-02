@@ -16,6 +16,10 @@ std::vector<float> noMlp::forward(const std::vector<float>&inputs,int batchsize)
     noMlp & m=*this;
 
     int curbatch= batchsize==-1?modeldata.batchsize:batchsize;
+    if(curbatch>modeldata.batchsize){
+        printf("the batchsize is larger than the model initilized batchsize , the bactchsize should be less than or equal to the model batchsize \n");
+        return {};
+    }
 
     if(inputs.size() != m.modeldata.node_in* curbatch) {
         printf("the inputs size does not match to batchsize * inputs \n");

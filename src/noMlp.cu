@@ -170,6 +170,9 @@ void noMlp::close(){
     weightbuffersize = 0;
     biasbuffersize = 0;
     nodedatabuffersize = 0;
+    accumulated_samples = 0;
+    activationInt = 0;
+    first_itr = true;
     modeldata = modelconfig{};
 }
 
