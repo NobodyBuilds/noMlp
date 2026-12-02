@@ -104,7 +104,7 @@ public:
     float2 *adam_bias = nullptr;    // x= m,y=v;
     float* weights_grad = nullptr;
     float* bias_grad = nullptr;
-
+    bool first_itr=true;
     int adam_step = 1;
     int accumulated_samples = 0;
     int weightbuffersize = 0;
@@ -147,6 +147,7 @@ public:
     );
 
     void step();
+    void zero_grad();
 
     void uploadCustomWeights(std::vector<float>& weights);
     void uploadCustomBiases(std::vector<float>& bias);

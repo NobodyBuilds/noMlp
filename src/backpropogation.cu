@@ -19,7 +19,7 @@ __global__ void input_grads(int nin ,int nout,int batchsize,int nodedatasize, co
 		for (int j = 0; j < nout; ++j)
 		{
 			int delta_index = batch * nodedatasize + j;
-			int weight_index = j * nin + idx; 
+			int weight_index = idx * nout + j; 
 			grad_sum += d_delta[delta_index] * d_weights[weight_index];
 		}
 		d_inputs_grad[batch * nin + idx] = grad_sum;
@@ -89,8 +89,8 @@ std::vector<float> noMlp::backward(const std::vector<float> &targets,int batchsi
 	int nin = m.layers[0].node_in;
 	 threads = nin > 1024 ? 1024 : nin > 512 ? 512
 											: 256;
-	dim3 grid(nin+threads-1/threads,curbatch);
-	input_grads<<<grid, threads>>>(nin, m.layers[0].node_out, curbatch, m.nodedatabuffersize, m.d_delta, m.column_major_weights, m.d_inputs_grad);
+	dim3 grid((nin + threads - 1)/threads,curbatch);
+	input_grads<<<grid, threads>>>(nin, m.layers[0].node_out, curbatch, m.nodedatabuffersize, m.d_delta, m.d_weights, m.d_inputs_grad);
 
 	
     for (int l = layers_count - 1; l >= 0; l--)
@@ -107,7 +107,7 @@ std::vector<float> noMlp::backward(const std::vector<float> &targets,int batchsi
             static_cast<std::size_t>(biasThreads.x) * biasThreads.y * sizeof(float);
         accumulate_grad_bias<<<biasBlocks, biasThreads, biasShared>>>(
             layers[l].node_out, d, lb, d_delta, d_bias,
-            nodedatabuffersize, modeldata.batchsize, bias_grad); 
+            nodedatabuffersize, curbatch, bias_grad); 
 
         const dim3 weightThreads(32, 32);
         const dim3 weightBlocks(
@@ -116,7 +116,7 @@ std::vector<float> noMlp::backward(const std::vector<float> &targets,int batchsi
         acumulate_grad_weights<<<weightBlocks, weightThreads>>>(
             layers[l].node_out, nin, l, lw, d, l1d,
             d_delta, d_inputs, d_weights, d_nodevals,
-            nodedatabuffersize, modeldata.batchsize, weights_grad);
+            nodedatabuffersize, curbatch, weights_grad);
     }
 
 
@@ -129,6 +129,6 @@ std::vector<float> noMlp::backward(const std::vector<float> &targets,int batchsi
 
 	accumulated_samples += curbatch;
 
-	
+
 	return host_weights_array;
 }

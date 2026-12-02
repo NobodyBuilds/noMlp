@@ -215,7 +215,7 @@ __global__ void accumulate_grad_bias(
             biasgrad += smem[k * blockDim.x + threadIdx.x];
         }
 
-        bias_grad[lb + i] = biasgrad;
+        bias_grad[lb + i] += biasgrad;
     }
 }
 
@@ -240,6 +240,6 @@ __global__ void acumulate_grad_weights(
     }
 
     const int weightIndex = lw + k * n + i;
-    weights_grad[weightIndex] = wgrad ;
+    weights_grad[weightIndex] += wgrad ;
    
 }

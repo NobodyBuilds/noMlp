@@ -25,15 +25,11 @@ std::vector<float> noMlp::forward(const std::vector<float>&inputs,int batchsize)
         return {};
     }
 
-   int n= m.layers[0].node_out;
-    int threads= n>1024?1024: n>512? 512: 256;
-   int dim= (n+threads-1)/threads;
-   dim3 grid(dim,curbatch);
-   int w= m.layers[0].weight_index;
-    firstlayerbatch<<<grid,threads>>>(n,m.layers[0].node_in,w, m.d_inputs,m.d_weights,m.d_bias,m.d_preact,m.d_nodevals,m.nodedatabuffersize,m.activationInt);
-
-    for (int l = 1; l < m.layers.size(); l++)
-	{
+    
+    for (int l = 0; l < m.layers.size(); l++)
+    {
+       int n= m.layers[l].node_out;
+        int threads= n>1024?1024: n>512? 512: 256;
 		threads = m.layers[l].node_out > 512 ? 512 : m.layers[l].node_out;
 		int blocks = (m.layers[l].node_out + threads - 1) / threads;
 		int shared_bytes = m.layers[l].node_in * sizeof(float);
@@ -46,10 +42,13 @@ std::vector<float> noMlp::forward(const std::vector<float>&inputs,int batchsize)
 
 		bool isout = (l == m.layers.size() - 1);
 		dim3 grid2(blocks, curbatch);
-		solvelayersbatch<<<grid2, threads>>>(m.layers[l].node_out, nin, wl, d, b, p, isout, m.d_weights, m.d_bias, m.d_preact, m.d_nodevals, m.nodedatabuffersize, m.activationInt);
+		solvelayersbatch<<<grid2, threads>>>(m.layers[l].node_out, nin, wl, d, b, p, isout, m.d_weights, m.d_bias, m.d_preact, m.d_nodevals, m.nodedatabuffersize, m.activationInt,m.d_inputs,l==0);
 		
 	}
     
+    host_outputs.resize(
+    static_cast<size_t>(curbatch) * modeldata.node_out
+);
     int d=m.layers.back().nodedata_index;
     if(!geterror("mem cpy back to host",cudaMemcpy2D(m.host_outputs.data(),
         m.modeldata.node_out *sizeof(float),
