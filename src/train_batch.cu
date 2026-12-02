@@ -13,36 +13,38 @@
 #include "softmax.cuh"
 #include "train_batch.cuh"
 
-__device__ float loss=0.0f;
+__device__ float loss = 0.0f;
 __global__ void getloss(int curBatch, const float *dNodeData, const float *dTarget,
-						int d, int outputCount, int nodedatasize,bool issoftmax)
+						int d, int outputCount, int nodedatasize, bool issoftmax)
 {
 	if (blockIdx.x != 0 || threadIdx.x != 0)
 		return;
 
-	for (int b = 0; b < curBatch; ++b) {
-        int off = b * nodedatasize + d;
-        int targetOff = b * outputCount;
+	for (int b = 0; b < curBatch; ++b)
+	{
+		int off = b * nodedatasize + d;
+		int targetOff = b * outputCount;
 
-        for (int i = 0; i < outputCount; ++i) {
-            float p = dNodeData[off + i];
-            float y = dTarget[targetOff + i];
+		for (int i = 0; i < outputCount; ++i)
+		{
+			float p = dNodeData[off + i];
+			float y = dTarget[targetOff + i];
 
-            if (issoftmax) {
-                loss += -y * logf(fmaxf(p, 1e-7f));
-            }
-            else {
-                float diff = p - y;
-                loss += 0.5f * diff * diff;
-            }
-        }
-    }
+			if (issoftmax)
+			{
+				loss += -y * logf(fmaxf(p, 1e-7f));
+			}
+			else
+			{
+				float diff = p - y;
+				loss += 0.5f * diff * diff;
+			}
+		}
+	}
 }
 
-
-
 __global__ void solvelayersbatch(const int n, const int nin, const int w, const int d, const int b, const int p, bool isout, const float *__restrict__ dWeights, const float *__restrict__ dBias, float *preact, float *dNodeData, const int nodedatasize, int activation_type,
-								 const float *__restrict__ input,bool isFirstLayer)
+								 const float *__restrict__ input, bool isFirstLayer)
 {
 
 	int i = blockIdx.x * blockDim.x + threadIdx.x;
@@ -54,7 +56,7 @@ __global__ void solvelayersbatch(const int n, const int nin, const int w, const 
 	float val = dBias[b + i];
 	for (int j = 0; j < nin; j++)
 	{
-		float v =isFirstLayer ? input[B * nin + j] : dNodeData[B * nodedatasize + p + j];
+		float v = isFirstLayer ? input[B * nin + j] : dNodeData[B * nodedatasize + p + j];
 		val += v * dWeights[w + j * n + i];
 	}
 	int off = B * nodedatasize + d;
@@ -64,20 +66,20 @@ __global__ void solvelayersbatch(const int n, const int nin, const int w, const 
 
 bool runnet(int curBatch, noMlp &m)
 {
-	
-	
+
 	for (int l = 0; l < m.layers.size(); l++)
-	{	int n= m.layers[l].node_out;
+	{
+		int n = m.layers[l].node_out;
 		int threads = n > 512 ? 512 : n;
 		threads = m.layers[l].node_out > 512 ? 512 : m.layers[l].node_out;
 		int blocks = (m.layers[l].node_out + threads - 1) / threads;
 		int shared_bytes = m.layers[l].node_in * sizeof(float);
 
-		int nin =l==0? m.layers[l].node_in : m.layers[l - 1].node_out;
+		int nin = l == 0 ? m.layers[l].node_in : m.layers[l - 1].node_out;
 		int wl = m.layers[l].weight_index;
 		int d = m.layers[l].nodedata_index;
 		int b = m.layers[l].bias_index;
-		int p = l==0? 0: m.layers[l - 1].nodedata_index;
+		int p = l == 0 ? 0 : m.layers[l - 1].nodedata_index;
 		bool isFirstLayer = (l == 0);
 		bool isout = (l == m.layers.size() - 1);
 		dim3 grid2(blocks, curBatch);
@@ -86,24 +88,19 @@ bool runnet(int curBatch, noMlp &m)
 			return false;
 	}
 
-	if(m.modeldata.output_mode==outputmode::softmaxCrossEntrophy){
-			applySoftmax(m,curBatch);
-		}
-
+	if (m.modeldata.output_mode == outputmode::softmaxCrossEntrophy)
+	{
+		applySoftmax(m, curBatch);
+	}
 
 	const layerstruct &outputLayer = m.layers[m.layers.size() - 1];
-	bool issoftmax =m.modeldata.output_mode == outputmode::softmaxCrossEntrophy;
-	getloss<<<1, 1>>>(curBatch, m.d_nodevals, m.d_target, outputLayer.nodedata_index, outputLayer.node_out, m.nodedatabuffersize,issoftmax);
+	bool issoftmax = m.modeldata.output_mode == outputmode::softmaxCrossEntrophy;
+	getloss<<<1, 1>>>(curBatch, m.d_nodevals, m.d_target, outputLayer.nodedata_index, outputLayer.node_out, m.nodedatabuffersize, issoftmax);
 	return checkkernel("launch batch loss");
 }
 
-
-
-
-
-
 std::mt19937 shuffleRng(1234);
-void shuffleindices(noMlp &m,int ds)
+void shuffleindices(noMlp &m, int ds)
 {
 	m.indices.resize(ds);
 
@@ -114,26 +111,30 @@ void shuffleindices(noMlp &m,int ds)
 	std::shuffle(m.indices.begin(), m.indices.end(), shuffleRng);
 }
 
-
 float noMlp::train_batch(std::vector<float> &inputs, std::vector<float> &targets)
 {
 
-	if (modeldata.batchsize<=1)
+	if (modeldata.batchsize <= 1)
 	{
 		printf("nomlp: set batchsize more than 1 in noMlp.init()\n");
 		return 0.0f;
 	}
-	if(modeldata.node_in<=0 || modeldata.node_out<=0)
+	if (modeldata.node_in <= 0 || modeldata.node_out <= 0)
 	{
 		printf("nomlp: set node_in and node_out more than 0 in noMlp.init()\n");
 		return 0.0f;
 	}
-	if(inputs.size() <=0 || targets.size() <=0)
+	if (inputs.size() <= 0 || targets.size() <= 0)
 	{
 		printf("nomlp: inputs and targets must be non-empty\n");
 		return 0.0f;
 	}
 	int dataSize = inputs.size() / modeldata.node_in;
+	if (inputs.size() % modeldata.node_in != 0 ||
+		targets.size() != dataSize * modeldata.node_out)
+	{
+		return 0.0f;
+	}
 
 	if (first_itr)
 	{
@@ -164,37 +165,35 @@ float noMlp::train_batch(std::vector<float> &inputs, std::vector<float> &targets
 			}
 		}
 
-	
-	try
-	{
-		batchInputs.resize(static_cast<size_t>(modeldata.batchsize) * modeldata.node_in);
-		batchTargets.resize(static_cast<size_t>(modeldata.batchsize) * modeldata.node_out);
-	}
-	catch (const std::exception &error)
-	{
-		printf("nomlp: could not allocate batch buffers: %s\n", error.what());
-		return 0.0f;
-	}
+		try
+		{
+			batchInputs.resize(static_cast<size_t>(modeldata.batchsize) * modeldata.node_in);
+			batchTargets.resize(static_cast<size_t>(modeldata.batchsize) * modeldata.node_out);
+		}
+		catch (const std::exception &error)
+		{
+			printf("nomlp: could not allocate batch buffers: %s\n", error.what());
+			return 0.0f;
+		}
 
-		 // run data checking only once to avoid performance penalty on subsequent calls
+		// run data checking only once to avoid performance penalty on subsequent calls
 	}
-
 
 	int numbatches = (dataSize + modeldata.batchsize - 1) / modeldata.batchsize;
 	try
 	{
-		shuffleindices(*this,dataSize);
+		shuffleindices(*this, dataSize);
 	}
 	catch (const std::exception &error)
 	{
 		printf("nomlp: could not allocate batch indices: %s\n", error.what());
 		return 0.0f;
 	}
-	float zero=0.0f;
-	if (!geterror("reset batch loss",cudaMemcpyToSymbol(loss, &zero, sizeof(float))))
+	float zero = 0.0f;
+	if (!geterror("reset batch loss", cudaMemcpyToSymbol(loss, &zero, sizeof(float))))
 		return 0.0f;
 	float h_loss = 0.0f;
-	
+
 	for (int step = 0; step < numbatches; step++)
 	{
 		int curbatch = std::min(modeldata.batchsize, dataSize - step * modeldata.batchsize);
@@ -222,19 +221,17 @@ float noMlp::train_batch(std::vector<float> &inputs, std::vector<float> &targets
 
 		if (!runnet(curbatch, *this))
 			return 0.0f;
-			
-		
 
 		if (!backpropogationbatch(curbatch, *this))
 			return 0.0f;
-		
 	}
-		
+
 	h_loss = 0.0f;
-if (!geterror("memcpy batch loss",cudaMemcpyFromSymbol(&h_loss, loss, sizeof(float))))
+	if (!geterror("memcpy batch loss", cudaMemcpyFromSymbol(&h_loss, loss, sizeof(float))))
 		return 0.0f;
 
-	if(first_itr)first_itr=false;
+	if (first_itr)
+		first_itr = false;
 
-	return h_loss /(dataSize) ;
+	return h_loss / (dataSize);
 }

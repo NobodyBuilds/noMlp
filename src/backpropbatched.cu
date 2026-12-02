@@ -28,7 +28,7 @@ __global__ void convertr2c(float *rw, float *cw, int n, int l1w, int l_out, int 
 __global__ void compute_delta(int n, int d, int l1_nout, int l1w, int l1_nin,
                               int l1d, bool outlayer, const float *__restrict__ nodedata, float *dDelta,
                               const float *__restrict__ dWeights, const float *__restrict__ dtarget,
-                              const float *__restrict__ dpreact, int nodedatasize, int activation_type, bool external_grad)
+                              const float *__restrict__ dpreact, int nodedatasize, int activation_type, bool external_grad, bool softmax)
 {
 
     int i = blockIdx.x * blockDim.x + threadIdx.x;
@@ -39,7 +39,31 @@ __global__ void compute_delta(int n, int d, int l1_nout, int l1w, int l1_nin,
     {
         const int outputOffset = b * nodedatasize + d;
         const int targetOffset = b * n;
-        dDelta[outputOffset + i] = external_grad ? dtarget[targetOffset + i] : nodedata[outputOffset + i] - dtarget[targetOffset + i];
+
+        if (external_grad)
+        {
+            dDelta[outputOffset + i] = dtarget[targetOffset + i];
+        }
+        else if (softmax)
+        {
+
+            float dot = 0.0f;
+
+            for (int j = 0; j < n; j++)
+            {
+                dot += nodedata[outputOffset + j] * dtarget[targetOffset + j];
+            }
+
+            float p = nodedata[outputOffset + i];
+            float g = dtarget[targetOffset + i];
+
+            dDelta[outputOffset + i] = p * (g - dot);
+        }
+        else
+        {
+
+            dDelta[outputOffset + i] = nodedata[outputOffset + i] - dtarget[targetOffset + i];
+        }
     }
     else
     {
@@ -145,9 +169,12 @@ bool backpropogationbatch(int cb, noMlp &m)
             size_t layer_weight_size = l1nin * l1out;
             convertr2c<<<(layer_weight_size + 255) / 256, 256>>>(m.d_weights, m.column_major_weights, layer_weight_size, m.layers[l + 1].weight_index, m.layers[l + 1].node_out, l1nin);
         }
+
+        bool softmax = m.modeldata.output_mode == outputmode::softmaxCrossEntrophy;
+
         int blocks = (n + threads - 1) / threads;
         dim3 deltaGrid(blocks, cb);
-        compute_delta<<<deltaGrid, threads>>>(n, d, l1out, l1w, l1nin, l1d, outlayer, m.d_nodevals, m.d_delta, m.column_major_weights, m.d_target, m.d_preact, m.nodedatabuffersize, m.activationInt, false);
+        compute_delta<<<deltaGrid, threads>>>(n, d, l1out, l1w, l1nin, l1d, outlayer, m.d_nodevals, m.d_delta, m.column_major_weights, m.d_target, m.d_preact, m.nodedatabuffersize, m.activationInt, false,softmax);
         if (!checkkernel("launch batch delta kernel"))
             return false;
     }
@@ -186,12 +213,9 @@ bool backpropogationbatch(int cb, noMlp &m)
     return true;
 }
 
-
-
-
 __global__ void accumulate_grad_bias(
     int n, int d, int lb, const float *dDelta, float *dBias,
-    int nodedatasize, int curbatch,float* bias_grad)
+    int nodedatasize, int curbatch, float *bias_grad)
 {
     extern __shared__ float smem[];
     const int i = blockIdx.x * blockDim.x + threadIdx.x;
@@ -211,7 +235,8 @@ __global__ void accumulate_grad_bias(
     {
         float biasgrad = 0.0f;
 #pragma unroll 8
-        for (int k = 0; k < blockDim.y; ++k){
+        for (int k = 0; k < blockDim.y; ++k)
+        {
             biasgrad += smem[k * blockDim.x + threadIdx.x];
         }
 
@@ -222,7 +247,7 @@ __global__ void accumulate_grad_bias(
 __global__ void acumulate_grad_weights(
     int n, int nin, int l, int lw, int d, int l1d,
     const float *dDelta, const float *ddata, float *dWeights,
-    const float *dNodeData, int nodedatasize, int curbatch,float* weights_grad)
+    const float *dNodeData, int nodedatasize, int curbatch, float *weights_grad)
 {
     const int i = blockIdx.x * blockDim.x + threadIdx.x;
     const int k = blockIdx.y * blockDim.y + threadIdx.y;
@@ -240,6 +265,5 @@ __global__ void acumulate_grad_weights(
     }
 
     const int weightIndex = lw + k * n + i;
-    weights_grad[weightIndex] += wgrad ;
-   
+    weights_grad[weightIndex] += wgrad;
 }

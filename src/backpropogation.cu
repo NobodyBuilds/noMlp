@@ -82,11 +82,14 @@ std::vector<float> noMlp::backward(const std::vector<float> &targets,int batchsi
 			size_t layer_weight_size = l1nin * l1out;
 			convertr2c<<<(layer_weight_size + 255) / 256, 256>>>(m.d_weights, m.column_major_weights, layer_weight_size, m.layers[l + 1].weight_index, m.layers[l + 1].node_out, l1nin);
 		}
+
+		bool softmax =modeldata.output_mode==outputmode::softmaxCrossEntrophy;
+
 		threads = n > 1024 ? 1024 : n > 512 ? 512
 											: 256;
 		int blocks = (n + threads - 1) / threads;
 		dim3 deltaGrid(blocks, curbatch);
-		compute_delta<<<deltaGrid, threads>>>(n, d, l1out, l1w, l1nin, l1d, outlayer, m.d_nodevals, m.d_delta, m.column_major_weights, m.d_target, m.d_preact, m.nodedatabuffersize, m.activationInt, externeal_gradient);
+		compute_delta<<<deltaGrid, threads>>>(n, d, l1out, l1w, l1nin, l1d, outlayer, m.d_nodevals, m.d_delta, m.column_major_weights, m.d_target, m.d_preact, m.nodedatabuffersize, m.activationInt, externeal_gradient,softmax);
 		
 	}
 	int nin = m.layers[0].node_in;

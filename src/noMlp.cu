@@ -55,6 +55,10 @@ void noMlp::init(modelconfig& model ){
         return;
     }
     modeldata = std::move(config);
+
+    modeldata.node_in = modeldata.network.front();
+    modeldata.node_out = modeldata.network.back();
+    
     if (modeldata.network.size() >= 2 &&
         (modeldata.node_in !=modeldata.network.front() || modeldata.node_out != modeldata.network.back())) {
         printf("nomlp: model input/output sizes must match the network endpoints\n");

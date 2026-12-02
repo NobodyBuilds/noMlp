@@ -4,7 +4,7 @@
 __global__ void compute_delta(int n, int d, int l1_nout, int l1w, int l1_nin,
                               int l1d, bool outlayer, const float *__restrict__ nodedata, float *dDelta,
                               const float *__restrict__ dWeights, const float *__restrict__ dtarget,
-                              const float *__restrict__ dpreact, int nodedatasize, int activation_type,bool external_grad);
+                              const float *__restrict__ dpreact, int nodedatasize, int activation_type,bool external_grad,bool softmax);
 
 __global__ void convertr2c(float *rw, float *cw, int n, int l1w, int l_out, int lnin);
 

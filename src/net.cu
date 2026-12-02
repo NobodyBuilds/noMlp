@@ -14,7 +14,7 @@ std::vector<float> noMlp::forward(const std::vector<float> &inputs, int batchsiz
 {
 
     noMlp &m = *this;
-
+    inusebatchsize = 0;
     int curbatch = batchsize == -1 ? modeldata.batchsize : batchsize;
     if (curbatch > modeldata.batchsize)
     {
@@ -51,6 +51,12 @@ std::vector<float> noMlp::forward(const std::vector<float> &inputs, int batchsiz
         dim3 grid2(blocks, curbatch);
         solvelayersbatch<<<grid2, threads>>>(m.layers[l].node_out, nin, wl, d, b, p, isout, m.d_weights, m.d_bias, m.d_preact, m.d_nodevals, m.nodedatabuffersize, m.activationInt, m.d_inputs, l == 0);
     }
+
+    if(modeldata.output_mode==outputmode::softmaxCrossEntrophy)
+    {
+      applySoftmax(*this,curbatch);
+    }
+
 
     host_outputs.resize(
         static_cast<size_t>(curbatch) * modeldata.node_out);

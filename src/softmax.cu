@@ -53,8 +53,8 @@ __global__ void d_softmax(int n, int didx, int nds, float *data)
 
 void applySoftmax(noMlp &m, int curbatch)
 {
-    const int threads = 256;
     const int n = m.modeldata.node_out;
+    const int threads = n>1024 ?1024: n>512 ? 512 : 256;
     const size_t smem = static_cast<size_t>(threads) * sizeof(float);
     d_softmax<<<curbatch, threads, smem>>>(
         n,
