@@ -117,7 +117,7 @@ bool backpropogationbatch(int cb, noMlp &m)
         m.d_inputs == nullptr || m.d_nodevals == nullptr || m.d_preact == nullptr ||
         m.adam_weights == nullptr || m.adam_bias == nullptr)
     {
-        logerror("nomlp: invalid model state for batch backpropagation\n");
+        printf("nomlp: invalid model state for batch backpropagation\n");
         return false;
     }
 

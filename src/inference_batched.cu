@@ -89,7 +89,7 @@ std::vector<float> noMlp::inference_batch(std::vector<float> &inputs)
 {
 	if(inputs.size() <= 0){
 	
-		logerror("nomlp: input size shouldn't be zero or negative ,inputs size: (%d)\n", static_cast<int>(inputs.size()));
+		printf("nomlp: input size shouldn't be zero or negative ,inputs size: (%d)\n", static_cast<int>(inputs.size()));
 		return {};
 	}
 
@@ -98,7 +98,7 @@ std::vector<float> noMlp::inference_batch(std::vector<float> &inputs)
 		d_inputs == nullptr || d_weights == nullptr ||
 		d_bias == nullptr || d_nodevals == nullptr)
 	{
-		logerror("nomlp: initialize the model and its buffers before inference_batch()\n");
+		printf("nomlp: initialize the model and its buffers before inference_batch()\n");
 		return {};
 	}
 
@@ -113,7 +113,7 @@ std::vector<float> noMlp::inference_batch(std::vector<float> &inputs)
 	}
 	catch (const std::exception &error)
 	{
-		logerror("nomlp: could not allocate batch buffers: %s\n", error.what());
+		printf("nomlp: could not allocate batch buffers: %s\n", error.what());
 		return {};
 	}
 	for (int step = 0; step < numbatches; step++)

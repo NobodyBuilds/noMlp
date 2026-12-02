@@ -120,7 +120,7 @@ float noMlp::train_batch(std::vector<float> &inputs, std::vector<float> &targets
 
 	if (modeldata.batchsize<=1)
 	{
-		logerror("nomlp: set batchsize more than 1 in noMlp::init()\n");
+		printf("nomlp: set batchsize more than 1 in noMlp::init()\n");
 		return 0.0f;
 	}
 
@@ -130,7 +130,7 @@ float noMlp::train_batch(std::vector<float> &inputs, std::vector<float> &targets
 		const size_t expectedTargetCount = static_cast<size_t>(modeldata.datasize) * modeldata.node_out;
 		if (inputs.size() != expectedInputCount || targets.size() != expectedTargetCount)
 		{
-			logerror("nomlp: train_batch expects datasize * node_in inputs and datasize * node_out targets\n");
+			printf("nomlp: train_batch expects datasize * node_in inputs and datasize * node_out targets\n");
 			return 0.0f;
 		}
 		if constexpr (debug)
@@ -139,7 +139,7 @@ float noMlp::train_batch(std::vector<float> &inputs, std::vector<float> &targets
 			{
 				if (!std::isfinite(input))
 				{
-					logerror("nomlp: inputs must contain finite values\n");
+					printf("nomlp: inputs must contain finite values\n");
 					return 0.0f;
 				}
 			}
@@ -147,7 +147,7 @@ float noMlp::train_batch(std::vector<float> &inputs, std::vector<float> &targets
 			{
 				if (!std::isfinite(target))
 				{
-					logerror("nomlp: targets must contain finite values\n");
+					printf("nomlp: targets must contain finite values\n");
 					return 0.0f;
 				}
 			}
@@ -161,7 +161,7 @@ float noMlp::train_batch(std::vector<float> &inputs, std::vector<float> &targets
 	}
 	catch (const std::exception &error)
 	{
-		logerror("nomlp: could not allocate batch buffers: %s\n", error.what());
+		printf("nomlp: could not allocate batch buffers: %s\n", error.what());
 		return 0.0f;
 	}
 
@@ -176,7 +176,7 @@ float noMlp::train_batch(std::vector<float> &inputs, std::vector<float> &targets
 	}
 	catch (const std::exception &error)
 	{
-		logerror("nomlp: could not allocate batch indices: %s\n", error.what());
+		printf("nomlp: could not allocate batch indices: %s\n", error.what());
 		return 0.0f;
 	}
 	float zero=0.0f;

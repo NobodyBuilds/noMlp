@@ -32,13 +32,13 @@ inline void setoffsets(noMlp& m){
 
 inline bool initlayers(const std::vector<int>& neurons,noMlp& m){
     if (neurons.size() < 2) {
-        logerror("nomlp: network must contain at least input and output sizes\n");
+        printf("nomlp: network must contain at least input and output sizes\n");
         return false;
     }
 
     for (int node_count : neurons) {
         if (node_count <= 0) {
-            logerror("nomlp: network layer sizes must be positive\n");
+            printf("nomlp: network layer sizes must be positive\n");
             return false;
         }
     }

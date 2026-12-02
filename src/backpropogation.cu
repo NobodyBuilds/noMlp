@@ -47,7 +47,7 @@ std::vector<float> noMlp::backward(const std::vector<float> &targets,int batchsi
 		m.d_inputs == nullptr || m.d_nodevals == nullptr || m.d_preact == nullptr ||
 		m.adam_weights == nullptr || m.adam_bias == nullptr)
 	{
-		logerror("nomlp: invalid model state for  backward\n");
+		printf("nomlp: invalid model state for  backward\n");
 		return {};
 	}
 	size_t bytes = (curbatch * modeldata.node_out) * sizeof(float);

@@ -5,21 +5,15 @@
 #include <cstdio>
 #include <cuda_runtime.h>
 
-#ifndef debug
-#define debug false
-#endif
 
-template <typename... Args>
-inline void logerror(const char *format, Args... args)
-{
-    if constexpr (debug)
-        std::printf(format, args...);
-    else
-        std::printf("nomlp: error\n");
-}
+#define debug true
+
+
+
 
 inline bool geterror(const char *label, cudaError_t err)
 {
+    
     if (err != cudaSuccess)
     {
         if constexpr (debug)
