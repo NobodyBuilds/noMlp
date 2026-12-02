@@ -8,12 +8,11 @@ __global__ void compute_delta(int n, int d, int l1_nout, int l1w, int l1_nin,
 
 __global__ void convertr2c(float *rw, float *cw, int n, int l1w, int l_out, int lnin);
 
-__global__ void proposed_tunebias(
+__global__ void accumulate_grad_bias(
     int n, int d, int lb, const float *dDelta, float *dBias,
-    int nodedatasize, int curbatch, float2 *adam_bias, float4 beta, float d_lr);
+    int nodedatasize, int curbatch,float* bias_grad);
 
-__global__ void proposed_tuneweights(
+__global__ void acumulate_grad_weights(
     int n, int nin, int l, int lw, int d, int l1d,
     const float *dDelta, const float *ddata, float *dWeights,
-    const float *dNodeData, int nodedatasize, int curbatch,
-    float2 *adam_weights, float4 beta, float d_lr);
+    const float *dNodeData, int nodedatasize, int curbatch,float* weights_grad);

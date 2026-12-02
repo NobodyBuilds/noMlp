@@ -96,14 +96,17 @@ public:
     float *d_weights = nullptr;
     float *column_major_weights = nullptr;
     float *d_bias = nullptr;
-
+    float* d_inputs_grad=nullptr;
     float *d_nodevals = nullptr;
     float *d_preact = nullptr;
     float *d_delta = nullptr;
     float2 *adam_weights = nullptr; // x= m,y=v;
     float2 *adam_bias = nullptr;    // x= m,y=v;
+    float* weights_grad = nullptr;
+    float* bias_grad = nullptr;
 
     int adam_step = 1;
+    int accumulated_samples = 0;
     int weightbuffersize = 0;
     int biasbuffersize = 0;
     int nodedatabuffersize = 0;
@@ -140,7 +143,8 @@ public:
     std::vector<float> backward(
         const std::vector<float> &targets,
        int batchsize =-1,
-        bool external_gradient = false);
+        bool external_gradient = false
+    );
 
     void step();
 

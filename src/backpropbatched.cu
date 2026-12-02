@@ -185,3 +185,61 @@ bool backpropogationbatch(int cb, noMlp &m)
     m.adam_step++;
     return true;
 }
+
+
+
+
+__global__ void accumulate_grad_bias(
+    int n, int d, int lb, const float *dDelta, float *dBias,
+    int nodedatasize, int curbatch,float* bias_grad)
+{
+    extern __shared__ float smem[];
+    const int i = blockIdx.x * blockDim.x + threadIdx.x;
+    const int y = threadIdx.y;
+
+    float sum = 0.0f;
+    if (i < n)
+    {
+        for (int b = y; b < curbatch; b += blockDim.y)
+            sum += dDelta[b * nodedatasize + d + i];
+        smem[y * blockDim.x + threadIdx.x] = sum;
+    }
+
+    __syncthreads();
+
+    if (y == 0 && i < n)
+    {
+        float biasgrad = 0.0f;
+#pragma unroll 8
+        for (int k = 0; k < blockDim.y; ++k){
+            biasgrad += smem[k * blockDim.x + threadIdx.x];
+        }
+
+        bias_grad[lb + i] = biasgrad;
+    }
+}
+
+__global__ void acumulate_grad_weights(
+    int n, int nin, int l, int lw, int d, int l1d,
+    const float *dDelta, const float *ddata, float *dWeights,
+    const float *dNodeData, int nodedatasize, int curbatch,float* weights_grad)
+{
+    const int i = blockIdx.x * blockDim.x + threadIdx.x;
+    const int k = blockIdx.y * blockDim.y + threadIdx.y;
+    if (i >= n || k >= nin)
+        return;
+
+    float wgrad = 0.0f;
+    for (int b = 0; b < curbatch; ++b)
+    {
+        const int offset = b * nodedatasize;
+        const float nodeValue = (l == 0)
+                                    ? ddata[b * nin + k]
+                                    : dNodeData[offset + l1d + k];
+        wgrad += dDelta[offset + d + i] * nodeValue;
+    }
+
+    const int weightIndex = lw + k * n + i;
+    weights_grad[weightIndex] = wgrad ;
+   
+}

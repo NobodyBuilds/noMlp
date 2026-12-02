@@ -138,6 +138,24 @@ void noMlp::close(){
         geterror("cudaFree device deltas", err);
         if (err == cudaSuccess) d_delta = nullptr;
     }
+
+    if( d_inputs_grad != nullptr){
+        const cudaError_t err = cudaFree(d_inputs_grad);
+        geterror("cudaFree device input gradients", err);
+        if (err == cudaSuccess) d_inputs_grad = nullptr;
+    }
+
+
+    if( weights_grad != nullptr){
+        const cudaError_t err = cudaFree(weights_grad);
+        geterror("cudaFree device weights gradients", err);
+        if (err == cudaSuccess) weights_grad = nullptr;
+    }
+    if( bias_grad != nullptr){
+        const cudaError_t err = cudaFree(bias_grad);
+        geterror("cudaFree device bias gradients", err);
+        if (err == cudaSuccess) bias_grad = nullptr;    
+    }
     
     clearadam(*this);
 
