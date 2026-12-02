@@ -73,11 +73,11 @@ bool runnet(int curBatch, noMlp &m)
 		int blocks = (m.layers[l].node_out + threads - 1) / threads;
 		int shared_bytes = m.layers[l].node_in * sizeof(float);
 
-		int nin = m.layers[l - 1].node_out;
+		int nin =l==0? m.layers[l].node_in : m.layers[l - 1].node_out;
 		int wl = m.layers[l].weight_index;
 		int d = m.layers[l].nodedata_index;
 		int b = m.layers[l].bias_index;
-		int p = m.layers[l - 1].nodedata_index;
+		int p = l==0? 0: m.layers[l - 1].nodedata_index;
 		bool isFirstLayer = (l == 0);
 		bool isout = (l == m.layers.size() - 1);
 		dim3 grid2(blocks, curBatch);
