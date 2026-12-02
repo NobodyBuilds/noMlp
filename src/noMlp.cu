@@ -5,13 +5,8 @@
 #include <cuda_runtime.h>
 #include <vector>
 #include <iostream>
-#include <random>
-#include <fstream>
 #include <string>
 #include <cstdio>
-#include <string_view>
-#include <algorithm>
-#include <cmath>
 #include <exception>
 #include <utility>
 #include "adam.h"
@@ -35,7 +30,7 @@ bool setmodelactivation(noMlp& m) {
         m.activationInt = 3;
     else
     {
-        printf("nomlp: unsupported activation; use tanh, relu, or leakyrelu\n");
+        printf("nomlp: unsupported activation ,use only provided by activationType enum\n");
         return false;
     }
 
@@ -69,6 +64,10 @@ void noMlp::init(modelconfig& model ){
         printf("nomlp: batch size must be positive\n");
         return;
     }
+
+    modeldata.node_in = modeldata.network.front();
+    modeldata.node_out = modeldata.network.back();
+
     try {
         if (!initlayers(modeldata.network, *this)) return;
         host_outputs.resize(modeldata.node_out);
@@ -93,6 +92,9 @@ void noMlp::init(modelconfig& model ){
     
 }
 
+   
+
+  
 
 
 
@@ -102,64 +104,26 @@ void noMlp::close(){
 
 
 
-    if (d_inputs != nullptr) {
-        const cudaError_t err = cudaFree(d_inputs);
-        geterror("cudaFree device inputs", err);
-        if (err == cudaSuccess) d_inputs = nullptr;
-    }
-    if (d_target != nullptr) {
-        const cudaError_t err = cudaFree(d_target);
-        geterror("cudaFree device targets", err);
-        if (err == cudaSuccess) d_target = nullptr;
-    }
-
-    if (d_weights != nullptr) {
-        const cudaError_t err = cudaFree(d_weights);
-        geterror("cudaFree device weights", err);
-        if (err == cudaSuccess) d_weights = nullptr;
-    }
-    if (d_bias != nullptr) {
-        const cudaError_t err = cudaFree(d_bias);
-        geterror("cudaFree device bias", err);
-        if (err == cudaSuccess) d_bias = nullptr;
-    }
-    if (d_nodevals != nullptr) {
-        const cudaError_t err = cudaFree(d_nodevals);
-        geterror("cudaFree device node values", err);
-        if (err == cudaSuccess) d_nodevals = nullptr;
-    }
-    if (d_preact != nullptr) {
-        const cudaError_t err = cudaFree(d_preact);
-        geterror("cudaFree device preactivations", err);
-        if (err == cudaSuccess) d_preact = nullptr;
-    }
-    if (d_delta != nullptr) {
-        const cudaError_t err = cudaFree(d_delta);
-        geterror("cudaFree device deltas", err);
-        if (err == cudaSuccess) d_delta = nullptr;
-    }
-
-    if( d_inputs_grad != nullptr){
-        const cudaError_t err = cudaFree(d_inputs_grad);
-        geterror("cudaFree device input gradients", err);
-        if (err == cudaSuccess) d_inputs_grad = nullptr;
-    }
-
-
-    if( weights_grad != nullptr){
-        const cudaError_t err = cudaFree(weights_grad);
-        geterror("cudaFree device weights gradients", err);
-        if (err == cudaSuccess) weights_grad = nullptr;
-    }
-    if( bias_grad != nullptr){
-        const cudaError_t err = cudaFree(bias_grad);
-        geterror("cudaFree device bias gradients", err);
-        if (err == cudaSuccess) bias_grad = nullptr;    
-    }
     
+    freemem(d_inputs,"device inputs");
+    freemem(d_target,"device targets");
+    freemem(d_weights,"device weights");
+    freemem(d_bias,"device bias");
+    freemem(d_nodevals,"device node values");
+    freemem(d_preact,"device preactivations");
+    freemem(d_delta,"device deltas");
+    freemem(d_inputs_grad,"device input gradients");
+    freemem(weights_grad,"device weights gradients");
+    freemem(bias_grad,"device bias gradients");
+    freemem(column_major_weights,"device column-major weights");
+   
+
+
+
+
     clearadam(*this);
 
-    cudaFree(column_major_weights);
+    
 
     std::vector<layerstruct>().swap(layers);
     std::vector<float>().swap(host_outputs);

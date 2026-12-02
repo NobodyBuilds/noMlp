@@ -94,7 +94,7 @@ std::vector<float> noMlp::inference_batch(std::vector<float> &inputs)
 	}
 
 	
-	if (layers.empty() || modeldata.datasize <= 0 || modeldata.batchsize <= 0 ||
+	if (layers.empty()  || modeldata.batchsize <= 0 ||
 		d_inputs == nullptr || d_weights == nullptr ||
 		d_bias == nullptr || d_nodevals == nullptr)
 	{

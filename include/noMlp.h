@@ -60,13 +60,14 @@ struct modelconfig
 {
     int node_in = 0;
     int node_out = 0;
-    float lr = 0.0f;
-    int datasize = 0;
-    outputmode output_mode = outputmode::linearMse;
     int batchsize = 1;
+    float lr = 0.0f;
+    
+    const char *checkpoint_adrs = nullptr;
+
+    outputmode output_mode = outputmode::linearMse;
     activationType activation =activationType::tanh;
 
-    const char *checkpoint_adrs = nullptr;
 
     std::vector<int> network;
 };
@@ -105,6 +106,8 @@ public:
     int biasbuffersize = 0;
     int nodedatabuffersize = 0;
     int activationInt = 1;
+    int inusebatchsize = 0;
+
 
     modelconfig modeldata;
 

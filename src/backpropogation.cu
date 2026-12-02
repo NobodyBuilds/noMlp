@@ -30,7 +30,7 @@ std::vector<float> noMlp::backward(const std::vector<float> &targets,int batchsi
 {
 
 	int curbatch =batchsize==-1?modeldata.batchsize: batchsize;
- if(curbatch>modeldata.batchsize){
+ if(curbatch>modeldata.batchsize || inusebatchsize!=curbatch){
         printf("the batchsize is larger than the model initilized batchsize , the bactchsize should be less than or equal to the model batchsize \n");
         return {};
     }

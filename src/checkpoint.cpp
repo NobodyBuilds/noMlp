@@ -89,7 +89,7 @@ void noMlp::save_checkpoint()
     if (modeldata.checkpoint_adrs == nullptr || *modeldata.checkpoint_adrs == '\0' ||
         d_weights == nullptr || d_bias == nullptr || adam_weights == nullptr || adam_bias == nullptr)
     {
-        logerror("nomlp: set a checkpoint address and initialize the model before saving\n");
+        printf("nomlp: set a checkpoint address and initialize the model before saving\n");
         return;
     }
 
@@ -98,7 +98,7 @@ void noMlp::save_checkpoint()
     std::filesystem::create_directories(directory, error);
     if (error)
     {
-        logerror("nomlp: could not create checkpoint directory: %s\n", error.message().c_str());
+        printf("nomlp: could not create checkpoint directory: %s\n", error.message().c_str());
         return;
     }
 
@@ -126,7 +126,7 @@ void noMlp::save_checkpoint()
         !write_binary(directory / "adam_weights.bin", adam_weight_state) ||
         !write_binary(directory / "adam_bias.bin", adam_bias_state))
     {
-        logerror("nomlp: failed writing checkpoint data\n");
+        printf("nomlp: failed writing checkpoint data\n");
         return;
     }
 
@@ -134,7 +134,6 @@ void noMlp::save_checkpoint()
     config << "Input Nodes: " << modeldata.node_in << '\n'
            << "Output Nodes: " << modeldata.node_out << '\n'
            << "Learning Rate: " << modeldata.lr << '\n'
-           << "Data Size: " << modeldata.datasize << '\n'
          
            << "Network Structure: ";
     for (std::size_t i = 0; i < modeldata.network.size(); ++i)
@@ -149,7 +148,7 @@ void noMlp::save_checkpoint()
     config.close();
     if (!config)
     {
-        logerror("nomlp: failed writing checkpoint config\n");
+        printf("nomlp: failed writing checkpoint config\n");
         return;
     }
 
@@ -160,7 +159,7 @@ void noMlp::save_checkpoint()
     adam_config.close();
     if (!adam_config)
     {
-        logerror("nomlp: failed writing Adam config\n");
+        printf("nomlp: failed writing Adam config\n");
         return;
     }
 
@@ -168,7 +167,7 @@ void noMlp::save_checkpoint()
     host_bias_array.swap(biases);
     std::printf("nomlp: checkpoint saved\n");
     } catch (const std::exception &error) {
-        logerror("nomlp: checkpoint save failed: %s\n", error.what());
+        printf("nomlp: checkpoint save failed: %s\n", error.what());
     }
 }
 
@@ -179,7 +178,7 @@ void noMlp::load_checkpoint()
         layers.empty() || d_weights == nullptr || d_bias == nullptr ||
         adam_weights == nullptr || adam_bias == nullptr)
     {
-        logerror("nomlp: set a checkpoint address and initialize the model before loading\n");
+        printf("nomlp: set a checkpoint address and initialize the model before loading\n");
         return;
     }
 
@@ -187,7 +186,7 @@ void noMlp::load_checkpoint()
     std::vector<int> saved_network;
     if (!read_network(directory / "model_config.txt", saved_network) || saved_network != modeldata.network)
     {
-        logerror("nomlp: checkpoint network does not match the initialized model\n");
+        printf("nomlp: checkpoint network does not match the initialized model\n");
         return;
     }
     
@@ -201,7 +200,7 @@ void noMlp::load_checkpoint()
         !read_binary(directory / "adam_bias.bin", biasbuffersize, adam_bias_state) ||
         !read_adam_step(directory / "adam_config.txt", saved_adam_step))
     {
-        logerror("nomlp: checkpoint files are missing or invalid\n");
+        printf("nomlp: checkpoint files are missing or invalid\n");
         return;
     }
 
@@ -227,6 +226,6 @@ void noMlp::load_checkpoint()
     std::vector<float>().swap(host_bias_array);
     std::printf("nomlp: checkpoint loaded\n");
     } catch (const std::exception &error) {
-        logerror("nomlp: checkpoint load failed: %s\n", error.what());
+        printf("nomlp: checkpoint load failed: %s\n", error.what());
     }
 }

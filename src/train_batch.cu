@@ -103,11 +103,11 @@ bool runnet(int curBatch, noMlp &m)
 
 
 std::mt19937 shuffleRng(1234);
-void shuffleindices(noMlp &m)
+void shuffleindices(noMlp &m,int ds)
 {
-	m.indices.resize(m.modeldata.datasize);
+	m.indices.resize(ds);
 
-	for (int i = 0; i < m.modeldata.datasize; i++)
+	for (int i = 0; i < ds; i++)
 	{
 		m.indices[i] = i;
 	}
@@ -123,11 +123,12 @@ float noMlp::train_batch(std::vector<float> &inputs, std::vector<float> &targets
 		printf("nomlp: set batchsize more than 1 in noMlp::init()\n");
 		return 0.0f;
 	}
+	int dataSize = inputs.size() / modeldata.node_in;
 
 	if (first_itr)
 	{
-		const size_t expectedInputCount = static_cast<size_t>(modeldata.datasize) * modeldata.node_in;
-		const size_t expectedTargetCount = static_cast<size_t>(modeldata.datasize) * modeldata.node_out;
+		const size_t expectedInputCount = static_cast<size_t>(dataSize) * modeldata.node_in;
+		const size_t expectedTargetCount = static_cast<size_t>(dataSize) * modeldata.node_out;
 		if (inputs.size() != expectedInputCount || targets.size() != expectedTargetCount)
 		{
 			printf("nomlp: train_batch expects datasize * node_in inputs and datasize * node_out targets\n");
@@ -169,10 +170,10 @@ float noMlp::train_batch(std::vector<float> &inputs, std::vector<float> &targets
 	}
 
 
-	int numbatches = (modeldata.datasize + modeldata.batchsize - 1) / modeldata.batchsize;
+	int numbatches = (dataSize + modeldata.batchsize - 1) / modeldata.batchsize;
 	try
 	{
-		shuffleindices(*this);
+		shuffleindices(*this,dataSize);
 	}
 	catch (const std::exception &error)
 	{
@@ -186,7 +187,7 @@ float noMlp::train_batch(std::vector<float> &inputs, std::vector<float> &targets
 	
 	for (int step = 0; step < numbatches; step++)
 	{
-		int curbatch = std::min(modeldata.batchsize, modeldata.datasize - step * modeldata.batchsize);
+		int curbatch = std::min(modeldata.batchsize, dataSize - step * modeldata.batchsize);
 		for (int b = 0; b < curbatch; ++b)
 		{
 			const int sample = indices[step * modeldata.batchsize + b];
@@ -225,5 +226,5 @@ if (!geterror("memcpy batch loss",cudaMemcpyFromSymbol(&h_loss, loss, sizeof(flo
 
 	if(first_itr)first_itr=false;
 
-	return h_loss / modeldata.datasize;
+	return h_loss /(dataSize) ;
 }
