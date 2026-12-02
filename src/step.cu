@@ -16,7 +16,9 @@ __global__ void step_buffer(int n,
 
 void noMlp::step()
 {
-
+    if(accumulated_samples==0){
+        printf("Warning: No accumulated samples for step,run backward pass first to accumulate gradients\n");
+        return;}
     float betat2 = 1.0f / (1.0f - powf(beta2, adam_step));
     float betat1 = 1.0f / (1.0f - powf(beta1, adam_step));
     const float4 beta = {beta1, beta2, betat1, betat2};
