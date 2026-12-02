@@ -137,11 +137,11 @@ float noMlp::train_batch(std::vector<float> &inputs, std::vector<float> &targets
 
 	if (first_itr)
 	{
-		const size_t expectedInputCount = static_cast<size_t>(modeldata.batchsize) * modeldata.node_in;
-		const size_t expectedTargetCount = static_cast<size_t>(modeldata.batchsize) * modeldata.node_out;
+		const size_t expectedInputCount = static_cast<size_t>(dataSize) * modeldata.node_in;
+		const size_t expectedTargetCount = static_cast<size_t>(dataSize) * modeldata.node_out;
 		if (inputs.size() != expectedInputCount || targets.size() != expectedTargetCount)
 		{
-			printf("nomlp: train_batch expects batchsize * node_in inputs and batchsize * node_out targets\n");
+			printf("nomlp: train_batch expects datasize * node_in inputs and datasize * node_out targets\n");
 			return 0.0f;
 		}
 		if constexpr (nomlp_debug)

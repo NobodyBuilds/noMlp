@@ -65,8 +65,7 @@ void noMlp::init(modelconfig& model ){
         return;
     }
 
-    modeldata.node_in = config.network.front();
-    modeldata.node_out = config.network.back();
+   
 
     try {
         if (!initlayers(modeldata.network, *this)) return;
@@ -103,22 +102,24 @@ void noMlp::close(){
 
 
 
-
+    bool success = true;
     
-    if (!freemem(d_inputs,"device inputs")) return;
-    if (!freemem(d_target,"device targets")) return;
-    if (!freemem(d_weights,"device weights")) return;
-    if (!freemem(d_bias,"device bias")) return;
-    if (!freemem(d_nodevals,"device node values")) return;
-    if (!freemem(d_preact,"device preactivations")) return;
-    if (!freemem(d_delta,"device deltas")) return;
-    if (!freemem(d_inputs_grad,"device input gradients")) return;
-    if (!freemem(weights_grad,"device weights gradients")) return;
-    if (!freemem(bias_grad,"device bias gradients")) return;
-    if (!freemem(column_major_weights,"device column-major weights")) return;
+    if (!freemem(d_inputs,"device inputs")) success = false;
+    if (!freemem(d_target,"device targets")) success = false;
+    if (!freemem(d_weights,"device weights")) success = false;
+    if (!freemem(d_bias,"device bias")) success = false;
+    if (!freemem(d_nodevals,"device node values")) success = false;
+    if (!freemem(d_preact,"device preactivations")) success = false;
+    if (!freemem(d_delta,"device deltas")) success = false;
+    if (!freemem(d_inputs_grad,"device input gradients")) success = false;
+    if (!freemem(weights_grad,"device weights gradients")) success = false;
+    if (!freemem(bias_grad,"device bias gradients")) success = false;
+    if (!freemem(column_major_weights,"device column-major weights")) success = false;
 
 
-
+    if (!success) {
+        printf("nomlp: failed to free some device memory\n");
+    }
 
 
     clearadam(*this);
