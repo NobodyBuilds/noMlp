@@ -120,18 +120,28 @@ float noMlp::train_batch(std::vector<float> &inputs, std::vector<float> &targets
 
 	if (modeldata.batchsize<=1)
 	{
-		printf("nomlp: set batchsize more than 1 in noMlp::init()\n");
+		printf("nomlp: set batchsize more than 1 in noMlp.init()\n");
+		return 0.0f;
+	}
+	if(modeldata.node_in<=0 || modeldata.node_out<=0)
+	{
+		printf("nomlp: set node_in and node_out more than 0 in noMlp.init()\n");
+		return 0.0f;
+	}
+	if(inputs.size() <=0 || targets.size() <=0)
+	{
+		printf("nomlp: inputs and targets must be non-empty\n");
 		return 0.0f;
 	}
 	int dataSize = inputs.size() / modeldata.node_in;
 
 	if (first_itr)
 	{
-		const size_t expectedInputCount = static_cast<size_t>(dataSize) * modeldata.node_in;
-		const size_t expectedTargetCount = static_cast<size_t>(dataSize) * modeldata.node_out;
+		const size_t expectedInputCount = static_cast<size_t>(modeldata.batchsize) * modeldata.node_in;
+		const size_t expectedTargetCount = static_cast<size_t>(modeldata.batchsize) * modeldata.node_out;
 		if (inputs.size() != expectedInputCount || targets.size() != expectedTargetCount)
 		{
-			printf("nomlp: train_batch expects datasize * node_in inputs and datasize * node_out targets\n");
+			printf("nomlp: train_batch expects batchsize * node_in inputs and batchsize * node_out targets\n");
 			return 0.0f;
 		}
 		if constexpr (nomlp_debug)
