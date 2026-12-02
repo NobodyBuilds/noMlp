@@ -65,8 +65,8 @@ void noMlp::init(modelconfig& model ){
         return;
     }
 
-    modeldata.node_in = modeldata.network.front();
-    modeldata.node_out = modeldata.network.back();
+    modeldata.node_in = config.network.front();
+    modeldata.node_out = config.network.back();
 
     try {
         if (!initlayers(modeldata.network, *this)) return;
@@ -105,18 +105,18 @@ void noMlp::close(){
 
 
     
-    freemem(d_inputs,"device inputs");
-    freemem(d_target,"device targets");
-    freemem(d_weights,"device weights");
-    freemem(d_bias,"device bias");
-    freemem(d_nodevals,"device node values");
-    freemem(d_preact,"device preactivations");
-    freemem(d_delta,"device deltas");
-    freemem(d_inputs_grad,"device input gradients");
-    freemem(weights_grad,"device weights gradients");
-    freemem(bias_grad,"device bias gradients");
-    freemem(column_major_weights,"device column-major weights");
-   
+    if (!freemem(d_inputs,"device inputs")) return;
+    if (!freemem(d_target,"device targets")) return;
+    if (!freemem(d_weights,"device weights")) return;
+    if (!freemem(d_bias,"device bias")) return;
+    if (!freemem(d_nodevals,"device node values")) return;
+    if (!freemem(d_preact,"device preactivations")) return;
+    if (!freemem(d_delta,"device deltas")) return;
+    if (!freemem(d_inputs_grad,"device input gradients")) return;
+    if (!freemem(weights_grad,"device weights gradients")) return;
+    if (!freemem(bias_grad,"device bias gradients")) return;
+    if (!freemem(column_major_weights,"device column-major weights")) return;
+
 
 
 
