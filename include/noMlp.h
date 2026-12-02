@@ -6,7 +6,7 @@
 #include <cuda_runtime.h>
 
 
-#define debug true
+#define nomlp_debug true
 
 
 
@@ -16,7 +16,7 @@ inline bool geterror(const char *label, cudaError_t err)
     
     if (err != cudaSuccess)
     {
-        if constexpr (debug)
+        if constexpr (nomlp_debug)
             std::printf("nomlp: %s failed: %s\n", label, cudaGetErrorString(err));
         else
             std::printf("nomlp: CUDA error: %s\n", cudaGetErrorString(err));
@@ -27,14 +27,14 @@ inline bool geterror(const char *label, cudaError_t err)
 
 inline bool checkkernel(const char *label)
 {
-    if constexpr (debug)
+    if constexpr (nomlp_debug)
         return geterror(label, cudaGetLastError());
     return true;
 }
 
 inline bool checkkernels(const char *label)
 {
-    if constexpr (debug)
+    if constexpr (nomlp_debug)
         return true;
     return geterror(label, cudaGetLastError());
 }

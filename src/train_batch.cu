@@ -134,7 +134,7 @@ float noMlp::train_batch(std::vector<float> &inputs, std::vector<float> &targets
 			printf("nomlp: train_batch expects datasize * node_in inputs and datasize * node_out targets\n");
 			return 0.0f;
 		}
-		if constexpr (debug)
+		if constexpr (nomlp_debug)
 		{
 			for (float input : inputs)
 			{
