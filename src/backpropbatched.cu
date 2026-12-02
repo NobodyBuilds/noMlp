@@ -40,13 +40,8 @@ __global__ void compute_delta(int n, int d, int l1_nout, int l1w, int l1_nin,
         const int outputOffset = b * nodedatasize + d;
         const int targetOffset = b * n;
 
-        if (external_grad)
+        if (external_grad && softmax)
         {
-            dDelta[outputOffset + i] = dtarget[targetOffset + i];
-        }
-        else if (softmax)
-        {
-
             float dot = 0.0f;
 
             for (int j = 0; j < n; j++)
@@ -59,10 +54,14 @@ __global__ void compute_delta(int n, int d, int l1_nout, int l1w, int l1_nin,
 
             dDelta[outputOffset + i] = p * (g - dot);
         }
+        else if (external_grad)
+        {
+            dDelta[outputOffset + i] = dtarget[targetOffset + i];
+        }
         else
         {
-
-            dDelta[outputOffset + i] = nodedata[outputOffset + i] - dtarget[targetOffset + i];
+            dDelta[outputOffset + i] =
+                nodedata[outputOffset + i] - dtarget[targetOffset + i];
         }
     }
     else
@@ -174,7 +173,7 @@ bool backpropogationbatch(int cb, noMlp &m)
 
         int blocks = (n + threads - 1) / threads;
         dim3 deltaGrid(blocks, cb);
-        compute_delta<<<deltaGrid, threads>>>(n, d, l1out, l1w, l1nin, l1d, outlayer, m.d_nodevals, m.d_delta, m.column_major_weights, m.d_target, m.d_preact, m.nodedatabuffersize, m.activationInt, false,softmax);
+        compute_delta<<<deltaGrid, threads>>>(n, d, l1out, l1w, l1nin, l1d, outlayer, m.d_nodevals, m.d_delta, m.column_major_weights, m.d_target, m.d_preact, m.nodedatabuffersize, m.activationInt, false, softmax);
         if (!checkkernel("launch batch delta kernel"))
             return false;
     }
