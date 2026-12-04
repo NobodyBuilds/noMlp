@@ -6,7 +6,7 @@
 #include <cuda_runtime.h>
 
 
-#define nomlp_debug true
+#define nomlp_debug false
 
 
 
