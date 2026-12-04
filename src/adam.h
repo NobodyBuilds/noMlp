@@ -41,7 +41,7 @@ inline void clearadam(noMlp &m)
     m.adam_step = 1;
 }
 
-inline __device__ void adam_update(float &w, float2 &mv, const float gradient,
+inline __host__ __device__ void adam_update(float &w, float2 &mv, const float gradient,
                                    const float lrate, const float4 beta)
 {
     float b1 = beta.x;

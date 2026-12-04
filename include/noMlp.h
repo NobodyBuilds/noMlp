@@ -152,4 +152,5 @@ public:
     void getBias(std::vector<float>& constainer);
 
     
+    
 };
