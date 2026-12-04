@@ -48,7 +48,7 @@ inline __host__ __device__ void adam_update(float &w, float2 &mv, const float gr
     float b2 = beta.y;
     float bt1 = beta.z;
     float bt2 = beta.w;
-    const float safeGradient = fminf(fmaxf(gradient, -10.0f), 10.0f);
+    const float safeGradient = gradient;
     const float m = b1 * mv.x + (1.0f - b1) * safeGradient;
     const float v = b2 * mv.y + (1.0f - b2) * safeGradient * safeGradient;
     mv.x = m;
