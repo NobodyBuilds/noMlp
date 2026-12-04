@@ -91,6 +91,14 @@ void noMlp::init(modelconfig& model ){
         close();
         return;
     }
+
+    size_t freeVRAM, totalVRAM;
+
+   cudaMemGetInfo(&freeVRAM, &totalVRAM);
+
+   size_t usedVRAM = totalVRAM - freeVRAM;
+
+   printf(" VRAM usage: %zu MB/%zu MB\n", usedVRAM/ (1024.0 * 1024), totalVRAM/ (1024.0 * 1024));
     
 }
 
