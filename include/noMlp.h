@@ -54,7 +54,8 @@ enum class outputmode
 enum class activationType{
     tanh,
     relu,
-    leakyRelu
+    leakyRelu,
+    silu
 };
 struct modelconfig
 {

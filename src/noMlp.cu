@@ -28,6 +28,8 @@ bool setmodelactivation(noMlp& m) {
         m.activationInt = 2;
     else if (model.activation == activationType::leakyRelu)
         m.activationInt = 3;
+    else if (model.activation == activationType::silu)
+         m.activationInt = 4;    
     else
     {
         printf("nomlp: unsupported activation ,use only provided by activationType enum\n");
