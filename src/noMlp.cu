@@ -100,7 +100,7 @@ void noMlp::init(modelconfig& model ){
 
    size_t usedVRAM = totalVRAM - freeVRAM;
 
-   printf(" VRAM usage: %zu MB/%zu MB\n", usedVRAM/ (1024.0 * 1024), totalVRAM/ (1024.0 * 1024));
+   printf(" VRAM usage: %.2f MB/%.2f MB\n", usedVRAM/ (1024.0 * 1024), totalVRAM/ (1024.0 * 1024));
     
 }
 

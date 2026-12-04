@@ -83,14 +83,14 @@ bool read_adam_step(const std::filesystem::path &path, int &step)
 }
 } // namespace
 
-void noMlp::save_checkpoint()
+bool noMlp::save_checkpoint()
 {
     try {
     if (modeldata.checkpoint_adrs == nullptr || *modeldata.checkpoint_adrs == '\0' ||
         d_weights == nullptr || d_bias == nullptr || adam_weights == nullptr || adam_bias == nullptr)
     {
         printf("nomlp: set a checkpoint address and initialize the model before saving\n");
-        return;
+        return false;
     }
 
     const std::filesystem::path directory(modeldata.checkpoint_adrs);
@@ -99,7 +99,7 @@ void noMlp::save_checkpoint()
     if (error)
     {
         printf("nomlp: could not create checkpoint directory: %s\n", error.message().c_str());
-        return;
+        return false;
     }
 
     std::vector<float> weights(weightbuffersize), biases(biasbuffersize);
@@ -107,19 +107,19 @@ void noMlp::save_checkpoint()
     cudaError_t result = cudaMemcpy(weights.data(), d_weights, weights.size() * sizeof(float), cudaMemcpyDeviceToHost);
     geterror("copy checkpoint weights", result);
     if (result != cudaSuccess)
-        return;
+        return false;
     result = cudaMemcpy(biases.data(), d_bias, biases.size() * sizeof(float), cudaMemcpyDeviceToHost);
     geterror("copy checkpoint biases", result);
     if (result != cudaSuccess)
-        return;
+        return false;
     result = cudaMemcpy(adam_weight_state.data(), adam_weights, adam_weight_state.size() * sizeof(float2), cudaMemcpyDeviceToHost);
     geterror("copy checkpoint Adam weights", result);
     if (result != cudaSuccess)
-        return;
+        return false;
     result = cudaMemcpy(adam_bias_state.data(), adam_bias, adam_bias_state.size() * sizeof(float2), cudaMemcpyDeviceToHost);
     geterror("copy checkpoint Adam biases", result);
     if (result != cudaSuccess)
-        return;
+        return false;
 
     if (!write_binary(directory / "weights.bin", weights) ||
         !write_binary(directory / "bias.bin", biases) ||
@@ -127,7 +127,7 @@ void noMlp::save_checkpoint()
         !write_binary(directory / "adam_bias.bin", adam_bias_state))
     {
         printf("nomlp: failed writing checkpoint data\n");
-        return;
+        return false;
     }
 
     std::ofstream config(directory / "model_config.txt", std::ios::trunc);
@@ -149,7 +149,7 @@ void noMlp::save_checkpoint()
     if (!config)
     {
         printf("nomlp: failed writing checkpoint config\n");
-        return;
+        return false;
     }
 
     std::ofstream adam_config(directory / "adam_config.txt", std::ios::trunc);
@@ -160,7 +160,7 @@ void noMlp::save_checkpoint()
     if (!adam_config)
     {
         printf("nomlp: failed writing Adam config\n");
-        return;
+        return false;
     }
 
     host_weights_array.swap(weights);
@@ -169,9 +169,10 @@ void noMlp::save_checkpoint()
     } catch (const std::exception &error) {
         printf("nomlp: checkpoint save failed: %s\n", error.what());
     }
+    return true;
 }
 
-void noMlp::load_checkpoint()
+bool noMlp::load_checkpoint()
 {
     try {
     if (modeldata.checkpoint_adrs == nullptr || *modeldata.checkpoint_adrs == '\0' ||
@@ -179,7 +180,7 @@ void noMlp::load_checkpoint()
         adam_weights == nullptr || adam_bias == nullptr)
     {
         printf("nomlp: set a checkpoint address and initialize the model before loading\n");
-        return;
+        return false;
     }
 
     const std::filesystem::path directory(modeldata.checkpoint_adrs);
@@ -187,7 +188,7 @@ void noMlp::load_checkpoint()
     if (!read_network(directory / "model_config.txt", saved_network) || saved_network != modeldata.network)
     {
         printf("nomlp: checkpoint network does not match the initialized model\n");
-        return;
+        return false;
     }
     
 
@@ -201,25 +202,25 @@ void noMlp::load_checkpoint()
         !read_adam_step(directory / "adam_config.txt", saved_adam_step))
     {
         printf("nomlp: checkpoint files are missing or invalid\n");
-        return;
+        return false;
     }
 
     cudaError_t result = cudaMemcpy(d_weights, weights.data(), weights.size() * sizeof(float), cudaMemcpyHostToDevice);
     geterror("load checkpoint weights", result);
     if (result != cudaSuccess)
-        return;
+        return false;
     result = cudaMemcpy(d_bias, biases.data(), biases.size() * sizeof(float), cudaMemcpyHostToDevice);
     geterror("load checkpoint biases", result);
     if (result != cudaSuccess)
-        return;
+        return false;
     result = cudaMemcpy(adam_weights, adam_weight_state.data(), adam_weight_state.size() * sizeof(float2), cudaMemcpyHostToDevice);
     geterror("load checkpoint Adam weights", result);
     if (result != cudaSuccess)
-        return;
+        return false;
     result = cudaMemcpy(adam_bias, adam_bias_state.data(), adam_bias_state.size() * sizeof(float2), cudaMemcpyHostToDevice);
     geterror("load checkpoint Adam biases", result);
     if (result != cudaSuccess)
-        return;
+        return false;
 
     adam_step = saved_adam_step;
     std::vector<float>().swap(host_weights_array);
@@ -228,4 +229,5 @@ void noMlp::load_checkpoint()
     } catch (const std::exception &error) {
         printf("nomlp: checkpoint load failed: %s\n", error.what());
     }
+    return true;
 }

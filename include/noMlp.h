@@ -120,8 +120,8 @@ public:
 
     std::vector<float> inference_batch(std::vector<float> &inputs);
 
-    void save_checkpoint();
-    void load_checkpoint();
+    bool save_checkpoint();
+    bool load_checkpoint();
 
     void update_checkpoint_address(const char *path)
     {
