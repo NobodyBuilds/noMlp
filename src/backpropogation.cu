@@ -42,6 +42,7 @@ std::vector<float> noMlp::backward(const std::vector<float> &targets, int batchs
 		return {};
 	}
 
+
 	noMlp &m = *this;
 	if (curbatch <= 0 || m.layers.empty() || m.d_delta == nullptr ||
 		m.d_weights == nullptr || m.d_bias == nullptr || m.d_target == nullptr ||
@@ -125,7 +126,7 @@ std::vector<float> noMlp::backward(const std::vector<float> &targets, int batchs
 			(nin + weightThreads.y - 1) / weightThreads.y);
 		acumulate_grad_weights<<<weightBlocks, weightThreads>>>(
 			layers[l].node_out, nin, l, lw, d, l1d,
-			d_delta, d_inputs, d_weights, d_nodevals,
+			d_delta, active_input_ptr, d_weights, d_nodevals,
 			nodedatabuffersize, curbatch, weights_grad);
 	}
 

@@ -110,8 +110,8 @@ public:
     int activationInt = 1;
     int inusebatchsize = 0;
 
-    float* adrs=nullptr;
-   const float*& active_input_ptr = adrs;
+
+   const float* active_input_ptr = nullptr;
 
     modelconfig modeldata;
 

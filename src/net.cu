@@ -113,16 +113,23 @@ if (inputs == nullptr ||
         int d = layers[l].nodedata_index;
         int b = layers[l].bias_index;
         int p = l == 0 ? 0 : layers[l - 1].nodedata_index;
-
+        
         bool isout = (l == layers.size() - 1);
         dim3 grid2(blocks, curbatch);
         solvelayersbatch<<<grid2, threads>>>(layers[l].node_out, nin, wl, d, b, p, isout, d_weights, d_bias, d_preact, d_nodevals, nodedatabuffersize, activationInt, inputs, l == 0);
     }
-
+    
     if(modeldata.output_mode==outputmode::softmaxCrossEntrophy)
     {
-      applySoftmax(*this,curbatch);
+        applySoftmax(*this,curbatch);
     }
+    
+    if (nodedatabuffersize == modeldata.node_out)//no batch padding, we can return hte pointer
+    {
+        active_input_ptr = inputs;
+    inusebatchsize = curbatch;
+    return d_nodevals + layers.back().nodedata_index;
+}
 
     
     if(!geterror("mem cpy outputs to device", cudaMemcpy2DAsync(
@@ -137,9 +144,7 @@ if (inputs == nullptr ||
     {
         return nullptr;
     }
-    inusebatchsize = curbatch;
     
-   active_input_ptr = inputs;
 
     return d_outputs; 
 }
