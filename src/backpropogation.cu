@@ -146,6 +146,9 @@ float *noMlp::backward_device(float *targets, int batchsize, bool external_gradi
 
 	noMlp &m = *this;
 
+	if (active_input_ptr == nullptr)
+    return nullptr;
+
 	int curbatch = batchsize == -1 ? modeldata.batchsize : batchsize;
 	if (curbatch > modeldata.batchsize || inusebatchsize != curbatch)
 	{
@@ -153,14 +156,14 @@ float *noMlp::backward_device(float *targets, int batchsize, bool external_gradi
 		return nullptr;
 	}
 
-	if (curbatch <= 0 || layers.empty() || d_delta == nullptr ||
-		d_weights == nullptr || d_bias == nullptr || d_target == nullptr ||
-		d_inputs == nullptr || d_nodevals == nullptr || d_preact == nullptr ||
-		adam_weights == nullptr || adam_bias == nullptr)
-	{
-		printf("nomlp: invalid model state for  backward\n");
-		return nullptr;
-	}
+	if (targets == nullptr ||
+    curbatch <= 0 ||
+    curbatch > modeldata.batchsize ||
+    layers.empty() ||
+    d_outputs == nullptr)
+{
+    return nullptr;
+}
 	size_t bytes = (curbatch * modeldata.node_out) * sizeof(float);
 
 	if(!geterror("target cpy to device", cudaMemcpyAsync(
@@ -237,13 +240,13 @@ float *noMlp::backward_device(float *targets, int batchsize, bool external_gradi
 			(nin + weightThreads.y - 1) / weightThreads.y);
 		acumulate_grad_weights<<<weightBlocks, weightThreads>>>(
 			layers[l].node_out, nin, l, lw, d, l1d,
-			d_delta, forward_device_input_ptr, d_weights, d_nodevals,
+			d_delta, active_input_ptr, d_weights, d_nodevals,
 			nodedatabuffersize, curbatch, weights_grad);
 	}
 
 	accumulated_samples += curbatch;
 
-	forward_device_input_ptr = nullptr;
-
-	return;
+	active_input_ptr = nullptr;
+inusebatchsize = 0;
+	return d_inputs_grad;
 }

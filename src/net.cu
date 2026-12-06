@@ -31,6 +31,7 @@ std::vector<float> noMlp::forward(const std::vector<float> &inputs, int batchsiz
     {
         return {};
     }
+    active_input_ptr = d_inputs;
 
     for (int l = 0; l < layers.size(); l++)
     {
@@ -88,7 +89,14 @@ float* noMlp::forward_device(float* inputs,int batchsize)
         printf("the batchsize is larger than the model initilized batchsize , the bactchsize should be less than or equal to the model batchsize \n");
         return nullptr;
     }
-
+if (inputs == nullptr ||
+    curbatch <= 0 ||
+    curbatch > modeldata.batchsize ||
+    layers.empty() ||
+    d_outputs == nullptr)
+{
+    return nullptr;
+}
     
 
     for (int l = 0; l < layers.size(); l++)
@@ -116,19 +124,22 @@ float* noMlp::forward_device(float* inputs,int batchsize)
       applySoftmax(*this,curbatch);
     }
 
+    
+    if(!geterror("mem cpy outputs to device", cudaMemcpy2DAsync(
+        d_outputs,
+        modeldata.node_out * sizeof(float),
+        d_nodevals + layers.back().nodedata_index,
+        nodedatabuffersize * sizeof(float),
+        modeldata.node_out * sizeof(float),
+        curbatch,
+        cudaMemcpyDeviceToDevice
+    )))
+    {
+        return nullptr;
+    }
     inusebatchsize = curbatch;
-
-    cudaMemcpy2DAsync(
-    d_outputs,
-    modeldata.node_out * sizeof(float),
-    d_nodevals + layers.back().nodedata_index,
-    nodedatabuffersize * sizeof(float),
-    modeldata.node_out * sizeof(float),
-    curbatch,
-    cudaMemcpyDeviceToDevice
-);
-
-    forward_device_input_ptr = inputs;
+    
+   active_input_ptr = inputs;
 
     return d_outputs; 
 }

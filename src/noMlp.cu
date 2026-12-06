@@ -134,6 +134,7 @@ void noMlp::close(){
         printf("nomlp: failed to free some device memory\n");
     }
 
+active_input_ptr = nullptr;
 
     clearadam(*this);
 

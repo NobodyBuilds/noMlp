@@ -110,7 +110,8 @@ public:
     int activationInt = 1;
     int inusebatchsize = 0;
 
-    float *forward_device_input_ptr = nullptr;
+    float* adrs=nullptr;
+   const float*& active_input_ptr = adrs;
 
     modelconfig modeldata;
 
