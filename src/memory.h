@@ -19,6 +19,9 @@ inline bool allocatemlpmemory(noMlp &m)
     if (!getmem(m.d_nodevals, static_cast<size_t>(model.batchsize) * m.nodedatabuffersize * sizeof(float), "device node values")) return false;
     if (!getmem(m.d_preact, static_cast<size_t>(model.batchsize) * m.nodedatabuffersize * sizeof(float), "device preactivations")) return false;
     if (!getmem(m.d_delta, static_cast<size_t>(model.batchsize) * m.nodedatabuffersize * sizeof(float), "device deltas")) return false;
+
+    if(!getmem(m.d_outputs, static_cast<size_t>(model.batchsize) * model.node_out * sizeof(float), "device outputs")) return false;
+
     const size_t input_capacity = static_cast<size_t>(model.batchsize) * model.node_in;
     const size_t target_capacity = static_cast<size_t>(model.batchsize) * model.node_out;
         

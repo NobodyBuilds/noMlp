@@ -14,3 +14,7 @@
 
 - [Y] add new pipeline of forward_batch and backward_batch with external gradient support.
 
+- [ ] try tiling for matmull is possible
+
+- [ ] use async memcpy to not let cpu wait
+ 

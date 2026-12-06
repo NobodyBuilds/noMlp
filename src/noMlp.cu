@@ -128,7 +128,7 @@ void noMlp::close(){
     if (!freemem(weights_grad,"device weights gradients")) success = false;
     if (!freemem(bias_grad,"device bias gradients")) success = false;
     if (!freemem(column_major_weights,"device column-major weights")) success = false;
-
+    if (!freemem(d_outputs,"device outputs")) success = false;
 
     if (!success) {
         printf("nomlp: failed to free some device memory\n");

@@ -96,6 +96,7 @@ public:
     float *d_nodevals = nullptr;
     float *d_preact = nullptr;
     float *d_delta = nullptr;
+    float* d_outputs = nullptr;
     float2 *adam_weights = nullptr; // x= m,y=v;
     float2 *adam_bias = nullptr;    // x= m,y=v;
     float* weights_grad = nullptr;
@@ -109,6 +110,7 @@ public:
     int activationInt = 1;
     int inusebatchsize = 0;
 
+    float *forward_device_input_ptr = nullptr;
 
     modelconfig modeldata;
 
@@ -153,5 +155,10 @@ public:
     void getBias(std::vector<float>& constainer);
 
     
-    
+    float* forward_device(float* inputs,int batchsize=-1);
+
+    float* backward_device(float* targets,int batchsize,bool external_gradient=false);
+
+
+
 };
