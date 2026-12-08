@@ -3,6 +3,7 @@
 #include <vector>
 #include "globals.h"
 #include <cuda_runtime.h>
+#include "backpropkernels.cuh"
 
 
 
@@ -38,6 +39,8 @@ inline bool allocatemlpmemory(noMlp &m)
 
     if (!memCopy(m.d_weights, m.host_weights_array.data(), m.weightbuffersize * sizeof(float), cudaMemcpyHostToDevice, "weights to device")) return false;
     if (!memCopy(m.d_bias, m.host_bias_array.data(), m.biasbuffersize * sizeof(float), cudaMemcpyHostToDevice, "bias to device")) return false;
+
+    convert_weights_to_column_major(m);
 
 
 

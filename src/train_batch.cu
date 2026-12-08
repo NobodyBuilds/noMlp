@@ -44,24 +44,65 @@ __global__ void getloss(int curBatch, const float *dNodeData, const float *dTarg
 }
 
 __global__ void solvelayersbatch(const int n, const int nin, const int w, const int d, const int b, const int p, bool isout, const float *__restrict__ dWeights, const float *__restrict__ dBias, float *preact, float *dNodeData, const int nodedatasize, int activation_type,
-								 const float *__restrict__ input, bool isFirstLayer)
+								 const float *__restrict__ input, bool isFirstLayer,int curbatch)
 {
-
+extern __shared__ float smem[];
 	int i = blockIdx.x * blockDim.x + threadIdx.x;
-	int B = blockIdx.y;
+	int j = blockIdx.y * blockDim.y + threadIdx.y;
+	int TM = blockDim.y;
+	int TN = blockDim.x;
+	int TK = blockDim.x;
+	int tx = threadIdx.x;
+	int ty = threadIdx.y;
 
-	if (i >= n)
-		return;
+	float *s_input = smem;
+	float *s_weights = smem + TM * TK;
 
-	float val = dBias[b + i];
-	for (int j = 0; j < nin; j++)
+	float value = (i < n) ? dBias[b + i] : 0.0f;
+	for (int tile = 0; tile < (nin + TK - 1) / TK; tile++)
 	{
-		float v = isFirstLayer ? input[B * nin + j] : dNodeData[B * nodedatasize + p + j];
-		val += v * dWeights[w + j * n + i];
+
+		int inputCol = tile * TK + tx;
+		if (inputCol < nin && j < curbatch)
+		{
+
+			s_input[ty * TK + tx] = isFirstLayer ? input[j * nin + tile * TK + tx] : dNodeData[j * nodedatasize + p + tile * TK + tx] ;
+		}
+		else
+		{
+			s_input[ty * TK + tx] = 0.0f;
+		}
+
+		for (int r = ty; r < TK; r += TM)
+		{
+			int weightRow = tile * TK + r;
+
+			if (weightRow < nin && i < n)
+			{
+				s_weights[r * TN + tx] =
+					dWeights[w + weightRow * n + i];
+			}
+			else
+			{
+				s_weights[r * TN + tx] = 0.0f;
+			}
+		}
+		__syncthreads();
+
+		for (int k = 0; k < TK; k++)
+		{
+			value += s_input[ty * TK + k] * s_weights[k * TN + tx];
+		}
+		__syncthreads();
 	}
-	int off = B * nodedatasize + d;
-	preact[off + i] = val;
-	dNodeData[off + i] = isout ? val : activation(val, activation_type);
+	if (i < n && j < curbatch)
+	{
+		int off = j * nodedatasize + d;
+
+		preact[off + i] = value;
+		dNodeData[off + i] = isout ? value : activation(value, activation_type);
+	}
+	
 }
 
 bool runnet(int curBatch, noMlp &m)
@@ -70,11 +111,7 @@ bool runnet(int curBatch, noMlp &m)
 	for (int l = 0; l < m.layers.size(); l++)
 	{
 		int n = m.layers[l].node_out;
-		int threads = n > 512 ? 512 : n;
-		threads = m.layers[l].node_out > 512 ? 512 : m.layers[l].node_out;
-		int blocks = (m.layers[l].node_out + threads - 1) / threads;
-		int shared_bytes = m.layers[l].node_in * sizeof(float);
-
+		
 		int nin = l == 0 ? m.layers[l].node_in : m.layers[l - 1].node_out;
 		int wl = m.layers[l].weight_index;
 		int d = m.layers[l].nodedata_index;
@@ -82,8 +119,24 @@ bool runnet(int curBatch, noMlp &m)
 		int p = l == 0 ? 0 : m.layers[l - 1].nodedata_index;
 		bool isFirstLayer = (l == 0);
 		bool isout = (l == m.layers.size() - 1);
-		dim3 grid2(blocks, curBatch);
-		solvelayersbatch<<<grid2, threads>>>(m.layers[l].node_out, nin, wl, d, b, p, isout, m.d_weights, m.d_bias, m.d_preact, m.d_nodevals, m.nodedatabuffersize, m.activationInt, m.d_inputs, isFirstLayer);
+
+		dim3 block(32, 8);
+
+        int TM = block.y;
+int TN = block.x;
+int TK = block.x;
+
+
+        dim3 grid(
+            (n + TN - 1) / TN,
+            (curBatch + TM - 1) / TM);
+
+
+		size_t smem_bytes =
+			(TM * TK + TK * TN) * sizeof(float);
+
+
+		solvelayersbatch<<<grid, block,smem_bytes>>>(m.layers[l].node_out, nin, wl, d, b, p, isout, m.d_weights, m.d_bias, m.d_preact, m.d_nodevals, m.nodedatabuffersize, m.activationInt, m.d_inputs, isFirstLayer,curBatch);
 		if (!checkkernel("launch batch layer"))
 			return false;
 	}

@@ -29,6 +29,7 @@ void noMlp::step()
     blocks = (biasbuffersize + threads - 1) / threads;
     step_buffer<<<blocks, threads>>>(biasbuffersize, d_bias, bias_grad, adam_bias, beta, modeldata.lr, accumulated_samples);
 
+    convert_weights_to_column_major(*this);
     adam_step++;
 }
 

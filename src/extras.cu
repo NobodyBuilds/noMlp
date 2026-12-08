@@ -1,5 +1,6 @@
 #include <cuda_runtime.h>
 #include "noMlp.h"
+#include "backpropkernels.cuh"
 
 void noMlp::uploadCustomWeights(std::vector<float> &weights)
 {
@@ -14,6 +15,7 @@ void noMlp::uploadCustomWeights(std::vector<float> &weights)
     {
         return;
     }
+    convert_weights_to_column_major(*this);
 }
 void noMlp::uploadCustomBiases(std::vector<float> &bias)
 {

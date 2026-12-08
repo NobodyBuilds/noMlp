@@ -29,6 +29,8 @@ __global__ void input_grads(int nin, int nout, int batchsize, int nodedatasize, 
 std::vector<float> noMlp::backward(const std::vector<float> &targets, int batchsize, bool externeal_gradient)
 {
 
+
+	
 	int curbatch = batchsize == -1 ? modeldata.batchsize : batchsize;
 	if (curbatch > modeldata.batchsize || inusebatchsize != curbatch)
 	{
@@ -78,12 +80,6 @@ std::vector<float> noMlp::backward(const std::vector<float> &targets, int batchs
 
 		bool outlayer = (l == m.layers_count - 1) ? 1 : 0;
 
-		if (!outlayer)
-		{
-
-			size_t layer_weight_size = l1nin * l1out;
-			convertr2c<<<(layer_weight_size + 255) / 256, 256>>>(m.d_weights, m.column_major_weights, layer_weight_size, m.layers[l + 1].weight_index, m.layers[l + 1].node_out, l1nin);
-		}
 
 		bool softmax = modeldata.output_mode == outputmode::softmaxCrossEntrophy;
 
@@ -98,9 +94,6 @@ std::vector<float> noMlp::backward(const std::vector<float> &targets, int batchs
 											: 256;
 	dim3 grid((nin + threads - 1) / threads, curbatch);
 
-	const int firstWeights = nin * m.layers[0].node_out;
-	convertr2c<<<(firstWeights + 255) / 256, 256>>>(m.d_weights, m.column_major_weights,
-													firstWeights, m.layers[0].weight_index, m.layers[0].node_out, nin);
 
 	input_grads<<<grid, threads>>>(nin, m.layers[0].node_out, curbatch, m.nodedatabuffersize, m.d_delta, m.column_major_weights, m.d_inputs_grad);
 
@@ -193,12 +186,6 @@ float *noMlp::backward_device(float *targets, int batchsize, bool external_gradi
 		}
 		bool outlayer = (l == m.layers_count - 1) ? 1 : 0;
 
-		if (!outlayer)
-		{
-
-			size_t layer_weight_size = l1nin * l1out;
-			convertr2c<<<(layer_weight_size + 255) / 256, 256>>>(m.d_weights, m.column_major_weights, layer_weight_size, m.layers[l + 1].weight_index, m.layers[l + 1].node_out, l1nin);
-		}
 
 		bool softmax = modeldata.output_mode == outputmode::softmaxCrossEntrophy;
 
@@ -213,9 +200,6 @@ float *noMlp::backward_device(float *targets, int batchsize, bool external_gradi
 											: 256;
 	dim3 grid((nin + threads - 1) / threads, curbatch);
 
-	const int firstWeights = nin * m.layers[0].node_out;
-	convertr2c<<<(firstWeights + 255) / 256, 256>>>(m.d_weights, m.column_major_weights,
-													firstWeights, m.layers[0].weight_index, m.layers[0].node_out, nin);
 
 	input_grads<<<grid, threads>>>(nin, m.layers[0].node_out, curbatch, m.nodedatabuffersize, m.d_delta, m.column_major_weights, m.d_inputs_grad);
 

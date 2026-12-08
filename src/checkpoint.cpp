@@ -7,6 +7,7 @@
 #include <vector>
 #include "noMlp.h"
 #include "adam.h"
+#include "backpropkernels.cuh"
 namespace
 {
 template <typename T>
@@ -209,6 +210,7 @@ bool noMlp::load_checkpoint()
     geterror("load checkpoint weights", result);
     if (result != cudaSuccess)
         return false;
+    convert_weights_to_column_major(*this);
     result = cudaMemcpy(d_bias, biases.data(), biases.size() * sizeof(float), cudaMemcpyHostToDevice);
     geterror("load checkpoint biases", result);
     if (result != cudaSuccess)

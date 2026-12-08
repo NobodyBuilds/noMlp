@@ -11,18 +11,32 @@
 
 #include <cmath>
 
-__global__ void convertr2c(float *rw, float *cw, int n, int l1w, int l_out, int lnin)
+// Converts each row-major weight matrix to column-major storage.
+__global__ void convertr2c(const float *rw, float *cw, int n, int weight_index, int l_out, int lnin)
 {
     int i = blockIdx.x * blockDim.x + threadIdx.x;
     if (i >= n)
         return;
-    // row = l1w + i * l1_out
-    // col =  l1w + k * l1_nin + i
-    int rows = lnin;
-    int row = i % rows;
-    int col = i / rows;
 
-    cw[i] = rw[l1w + (row * l_out + col)];
+    const int input = i % lnin;
+    const int output = i / lnin;
+    cw[weight_index + i] = rw[weight_index + input * l_out + output];
+}
+
+void convert_weights_to_column_major(noMlp &m)
+{
+    for (int layer = 0; layer < m.layers_count; ++layer)
+    {
+        const layerstruct &weights = m.layers[layer];
+        const int l_out = weights.node_out;
+        const int lnin = weights.node_in;
+        const int weight_index = weights.weight_index;
+        const size_t layer_weight_size = static_cast<size_t>(lnin) * l_out;
+
+        convertr2c<<<(layer_weight_size + 255) / 256, 256>>>(
+            m.d_weights, m.column_major_weights, static_cast<int>(layer_weight_size),
+            weight_index, l_out, lnin);
+    }
 }
 
 __global__ void compute_delta(int n, int d, int l1_nout, int l1w, int l1_nin,
@@ -70,7 +84,7 @@ __global__ void compute_delta(int n, int d, int l1_nout, int l1w, int l1_nin,
 #pragma unroll 4
         for (int k = 0; k < l1_nout; k++)
         {
-            sum += dWeights[k * l1_nin + i] * dDelta[b * nodedatasize + l1d + k];
+            sum += dWeights[l1w + k * l1_nin + i] * dDelta[b * nodedatasize + l1d + k];
         }
         dDelta[b * nodedatasize + d + i] = sum * dslope(dpreact[b * nodedatasize + d + i], activation_type);
     }
@@ -162,12 +176,6 @@ bool backpropogationbatch(int cb, noMlp &m)
 
         bool outlayer = (l == m.layers_count - 1) ? 1 : 0;
 
-        if (!outlayer)
-        {
-
-            size_t layer_weight_size = l1nin * l1out;
-            convertr2c<<<(layer_weight_size + 255) / 256, 256>>>(m.d_weights, m.column_major_weights, layer_weight_size, m.layers[l + 1].weight_index, m.layers[l + 1].node_out, l1nin);
-        }
 
         bool softmax = m.modeldata.output_mode == outputmode::softmaxCrossEntrophy;
 
@@ -209,6 +217,7 @@ bool backpropogationbatch(int cb, noMlp &m)
             return false;
     }
     m.adam_step++;
+    convert_weights_to_column_major(m);
     return true;
 }
 

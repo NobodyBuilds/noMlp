@@ -16,5 +16,5 @@
 
 - [ ] try tiling for matmull is possible
 
-- [ ] use async memcpy to not let cpu wait
+- [Y] use async memcpy to not let cpu wait //it kinda didnt work
  
