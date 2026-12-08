@@ -51,7 +51,7 @@ extern __shared__ float smem[];
 	int j = blockIdx.y * blockDim.y + threadIdx.y;
 	int TM = blockDim.y;
 	int TN = blockDim.x;
-	int TK = blockDim.x;
+	int TK = 32;
 	int tx = threadIdx.x;
 	int ty = threadIdx.y;
 
@@ -124,7 +124,7 @@ bool runnet(int curBatch, noMlp &m)
 
         int TM = block.y;
 int TN = block.x;
-int TK = block.x;
+int TK = 32;
 
 
         dim3 grid(

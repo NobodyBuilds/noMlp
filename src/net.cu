@@ -52,7 +52,7 @@ std::vector<float> noMlp::forward(const std::vector<float> &inputs, int batchsiz
 
         int TM = block.y;
         int TN = block.x;
-        int TK = block.x;
+        int TK = 32;
 
         dim3 grid(
             (n + TN - 1) / TN,
@@ -120,7 +120,7 @@ float *noMlp::forward_device(float *inputs, int batchsize)
 
         int TM = block.y;
         int TN = block.x;
-        int TK = block.x;
+        int TK = 32;
 
         dim3 grid(
             (n + TN - 1) / TN,
