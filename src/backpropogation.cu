@@ -83,11 +83,17 @@ std::vector<float> noMlp::backward(const std::vector<float> &targets, int batchs
 
 		bool softmax = modeldata.output_mode == outputmode::softmaxCrossEntrophy;
 
-		threads = n > 1024 ? 1024 : n > 512 ? 512
-											: 256;
-		int blocks = (n + threads - 1) / threads;
-		dim3 deltaGrid(blocks, curbatch);
-		compute_delta<<<deltaGrid, threads>>>(n, d, l1out, l1w, l1nin, l1d, outlayer, m.d_nodevals, m.d_delta, m.column_major_weights, m.d_target, m.d_preact, m.nodedatabuffersize, m.activationInt, externeal_gradient, softmax);
+		 dim3 block(32,8);
+        int tm =block.y;
+        int tn=block.x;
+        int tk =32;
+
+        dim3 grid(
+            (n + tn - 1) / tn,
+            (curbatch + tm- 1) / tm);
+
+            size_t smem_bytes =(tm*tk+tk*tn)*sizeof(float);
+		compute_delta<<<grid, block,smem_bytes>>>(n, d, l1out, l1w, l1nin, l1d, outlayer, m.d_nodevals, m.d_delta, m.column_major_weights, m.d_target, m.d_preact, m.nodedatabuffersize, m.activationInt, externeal_gradient, softmax,curbatch);
 	}
 	int nin = m.layers[0].node_in;
 	threads = nin > 1024 ? 1024 : nin > 512 ? 512
@@ -189,11 +195,17 @@ float *noMlp::backward_device(float *targets, int batchsize, bool external_gradi
 
 		bool softmax = modeldata.output_mode == outputmode::softmaxCrossEntrophy;
 
-		threads = n > 1024 ? 1024 : n > 512 ? 512
-											: 256;
-		int blocks = (n + threads - 1) / threads;
-		dim3 deltaGrid(blocks, curbatch);
-		compute_delta<<<deltaGrid, threads>>>(n, d, l1out, l1w, l1nin, l1d, outlayer, m.d_nodevals, m.d_delta, m.column_major_weights, m.d_target, m.d_preact, m.nodedatabuffersize, m.activationInt, external_gradient, softmax);
+		 dim3 block(32,8);
+        int tm =block.y;
+        int tn=block.x;
+        int tk =32;
+
+        dim3 grid(
+            (n + tn - 1) / tn,
+            (curbatch + tm- 1) / tm);
+
+            size_t smem_bytes =(tm*tk+tk*tn)*sizeof(float);
+		compute_delta<<<grid, block,smem_bytes>>>(n, d, l1out, l1w, l1nin, l1d, outlayer, m.d_nodevals, m.d_delta, m.column_major_weights, m.d_target, m.d_preact, m.nodedatabuffersize, m.activationInt, external_gradient, softmax,curbatch);
 	}
 	int nin = m.layers[0].node_in;
 	threads = nin > 1024 ? 1024 : nin > 512 ? 512

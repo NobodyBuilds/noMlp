@@ -42,31 +42,84 @@ void convert_weights_to_column_major(noMlp &m)
 __global__ void compute_delta(int n, int d, int l1_nout, int l1w, int l1_nin,
                               int l1d, bool outlayer, const float *__restrict__ nodedata, float *dDelta,
                               const float *__restrict__ dWeights, const float *__restrict__ dtarget,
-                              const float *__restrict__ dpreact, int nodedatasize, int activation_type, bool external_grad, bool softmax)
+                              const float *__restrict__ dpreact, int nodedatasize, int activation_type,
+                              bool external_grad, bool softmax, int curbatch)
 {
+    extern __shared__ float smem[];
 
     int i = blockIdx.x * blockDim.x + threadIdx.x;
-    int b = blockIdx.y;
-    if (i >= n)
-        return;
-    if (outlayer)
-    {
-        const int outputOffset = b * nodedatasize + d;
-        const int targetOffset = b * n;
+    int j = blockIdx.y * blockDim.y + threadIdx.y;
 
+    int tm = blockDim.y;
+    int tn = blockDim.x;
+    int tk = 32;
+
+    int tx = threadIdx.x;
+    int ty = threadIdx.y;
+
+    if (!outlayer)
+    {
+        float *s_input = smem;
+        float *s_weight = smem + tm * tk;
+        float value = 0.0f;
+        for (int start = 0; start < l1_nout; start += tk)
+        {
+
+            int idx = start  + tx;
+            if (idx < l1_nout && j < curbatch)
+            {
+                s_input[ty * tk + tx] = dDelta[j * nodedatasize + l1d +idx];
+            }
+            else
+            {
+                s_input[ty * tk + tx] = 0.0f;
+            }
+
+            for (int r = ty; r < tk; r += tm)
+            {
+                int widx = start + r;
+                if (widx < l1_nout && i < n)
+                {
+                    s_weight[r * tn + tx] = dWeights[l1w + widx * l1_nin + i];
+                }
+                else
+                {
+                    s_weight[r * tn + tx] = 0.0f;
+                }
+            }
+            __syncthreads();
+
+            for (int k = 0; k < tk; k++)
+            {
+                value += s_input[ty * tk + k] * s_weight[k * tn + tx];
+            }
+            __syncthreads();
+        }
+        if (i < n && j < curbatch)
+        {
+
+            int off = j * nodedatasize + d + i;
+            dDelta[off] = value * dslope(dpreact[j * nodedatasize + d + i], activation_type);
+        }
+    }
+    else
+    {
+        if (i >= n||j>=curbatch)
+            return;
+
+        const int outputOffset = j * nodedatasize + d;
+        const int targetOffset = j * n;
         if (external_grad && softmax)
         {
             float dot = 0.0f;
-
-            for (int j = 0; j < n; j++)
+            for (int k = 0; k < n; k++)
             {
-                dot += nodedata[outputOffset + j] * dtarget[targetOffset + j];
+                dot += nodedata[outputOffset + k] * dtarget[targetOffset + k];
+
             }
-
-            float p = nodedata[outputOffset + i];
-            float g = dtarget[targetOffset + i];
-
-            dDelta[outputOffset + i] = p * (g - dot);
+                float p = nodedata[outputOffset + i];
+                float g = dtarget[targetOffset + i];
+                dDelta[outputOffset + i] = p * (g - dot);
         }
         else if (external_grad)
         {
@@ -78,18 +131,7 @@ __global__ void compute_delta(int n, int d, int l1_nout, int l1w, int l1_nin,
                 nodedata[outputOffset + i] - dtarget[targetOffset + i];
         }
     }
-    else
-    {
-        float sum = 0.0f;
-#pragma unroll 4
-        for (int k = 0; k < l1_nout; k++)
-        {
-            sum += dWeights[l1w + k * l1_nin + i] * dDelta[b * nodedatasize + l1d + k];
-        }
-        dDelta[b * nodedatasize + d + i] = sum * dslope(dpreact[b * nodedatasize + d + i], activation_type);
-    }
 }
-
 __global__ void proposed_tunebias(
     int n, int d, int lb, const float *dDelta, float *dBias,
     int nodedatasize, int curbatch, float2 *adam_bias, float4 beta, float d_lr)
@@ -179,9 +221,17 @@ bool backpropogationbatch(int cb, noMlp &m)
 
         bool softmax = m.modeldata.output_mode == outputmode::softmaxCrossEntrophy;
 
-        int blocks = (n + threads - 1) / threads;
-        dim3 deltaGrid(blocks, cb);
-        compute_delta<<<deltaGrid, threads>>>(n, d, l1out, l1w, l1nin, l1d, outlayer, m.d_nodevals, m.d_delta, m.column_major_weights, m.d_target, m.d_preact, m.nodedatabuffersize, m.activationInt, false, softmax);
+         dim3 block(32,8);
+        int tm =block.y;
+        int tn=block.x;
+        int tk =32;
+
+        dim3 grid(
+            (n + tn - 1) / tn,
+            (cb + tm- 1) / tm);
+
+            size_t smem_bytes =(tm*tk+tk*tn)*sizeof(float);
+		compute_delta<<<grid, block,smem_bytes>>>(n, d, l1out, l1w, l1nin, l1d, outlayer, m.d_nodevals, m.d_delta, m.column_major_weights, m.d_target, m.d_preact, m.nodedatabuffersize, m.activationInt, false, softmax,cb);
         if (!checkkernel("launch batch delta kernel"))
             return false;
     }
