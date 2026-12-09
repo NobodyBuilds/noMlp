@@ -59,7 +59,7 @@ __global__ void solvelayersbatch(const int n, const int nin, const int w, const 
 	float *s_weights = smem + TM * TK;
 
 	float value = (i < n) ? dBias[b + i] : 0.0f;
-	for (int tile = 0; tile < (nin + TK - 1); tile++)
+	for (int tile = 0; tile < (nin + TK - 1)/TK; tile++)
 	{
 
 		for (int k = tx; k < TK; k += TN)
