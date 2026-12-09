@@ -48,11 +48,11 @@ std::vector<float> noMlp::forward(const std::vector<float> &inputs, int batchsiz
         int p = l == 0 ? 0 : layers[l - 1].nodedata_index;
 
         bool isout = (l == layers.size() - 1);
-        dim3 block(32, 8);
+        dim3 block(32, 16);
 
         int TM = block.y;
         int TN = block.x;
-        int TK = 32;
+        int TK = 64;
 
         dim3 grid(
             (n + TN - 1) / TN,
@@ -116,11 +116,11 @@ float *noMlp::forward_device(float *inputs, int batchsize)
         int p = l == 0 ? 0 : layers[l - 1].nodedata_index;
 
         bool isout = (l == layers.size() - 1);
-        dim3 block(32, 8);
+        dim3 block(32, 16);
 
         int TM = block.y;
         int TN = block.x;
-        int TK = 32;
+        int TK = 64;
 
         dim3 grid(
             (n + TN - 1) / TN,

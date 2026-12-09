@@ -83,10 +83,10 @@ std::vector<float> noMlp::backward(const std::vector<float> &targets, int batchs
 
 		bool softmax = modeldata.output_mode == outputmode::softmaxCrossEntrophy;
 
-		 dim3 block(32,8);
+		  dim3 block(64,8);
         int tm =block.y;
         int tn=block.x;
-        int tk =32;
+        int tk =64;
 
         dim3 grid(
             (n + tn - 1) / tn,
@@ -166,14 +166,14 @@ float *noMlp::backward_device(float *targets, int batchsize, bool external_gradi
 }
 	size_t bytes = (curbatch * modeldata.node_out) * sizeof(float);
 
-	if(!geterror("target cpy to device", cudaMemcpyAsync(
-		d_target,
-		targets,
-		bytes,
-		cudaMemcpyDeviceToDevice))){
-			return nullptr;
-		}
-
+	// if(!geterror("target cpy to device", cudaMemcpyAsync(
+	// 	d_target,
+	// 	targets,
+	// 	bytes,
+	// 	cudaMemcpyDeviceToDevice))){
+	// 		return nullptr;
+	// 	}
+	//we dont need the cpy we can just pass the tragets as it is
 	int threads = 1024;
 
 	for (int l = layers_count - 1; l >= 0; l--)
@@ -195,17 +195,17 @@ float *noMlp::backward_device(float *targets, int batchsize, bool external_gradi
 
 		bool softmax = modeldata.output_mode == outputmode::softmaxCrossEntrophy;
 
-		 dim3 block(32,8);
+		 dim3 block(64,8);
         int tm =block.y;
         int tn=block.x;
-        int tk =32;
+        int tk =64;
 
         dim3 grid(
             (n + tn - 1) / tn,
             (curbatch + tm- 1) / tm);
 
             size_t smem_bytes =(tm*tk+tk*tn)*sizeof(float);
-		compute_delta<<<grid, block,smem_bytes>>>(n, d, l1out, l1w, l1nin, l1d, outlayer, m.d_nodevals, m.d_delta, m.column_major_weights, m.d_target, m.d_preact, m.nodedatabuffersize, m.activationInt, external_gradient, softmax,curbatch);
+		compute_delta<<<grid, block,smem_bytes>>>(n, d, l1out, l1w, l1nin, l1d, outlayer, m.d_nodevals, m.d_delta, m.column_major_weights, targets, m.d_preact, m.nodedatabuffersize, m.activationInt, external_gradient, softmax,curbatch);
 	}
 	int nin = m.layers[0].node_in;
 	threads = nin > 1024 ? 1024 : nin > 512 ? 512

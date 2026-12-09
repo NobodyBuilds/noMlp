@@ -52,7 +52,7 @@ __global__ void compute_delta(int n, int d, int l1_nout, int l1w, int l1_nin,
 
     int tm = blockDim.y;
     int tn = blockDim.x;
-    int tk = 32;
+    int tk = 64;
 
     int tx = threadIdx.x;
     int ty = threadIdx.y;
@@ -221,10 +221,10 @@ bool backpropogationbatch(int cb, noMlp &m)
 
         bool softmax = m.modeldata.output_mode == outputmode::softmaxCrossEntrophy;
 
-         dim3 block(32,8);
+         dim3 block(64,8);
         int tm =block.y;
         int tn=block.x;
-        int tk =32;
+        int tk =64;
 
         dim3 grid(
             (n + tn - 1) / tn,
