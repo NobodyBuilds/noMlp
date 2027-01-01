@@ -30,6 +30,8 @@ std::vector<float> noMlp::backward(const std::vector<float> &targets, int batchs
 {
 
 
+if (active_input_ptr == nullptr)
+    return {};
 	
 	int curbatch = batchsize == -1 ? modeldata.batchsize : batchsize;
 	if (curbatch > modeldata.batchsize || inusebatchsize != curbatch)

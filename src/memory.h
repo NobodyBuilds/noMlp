@@ -96,6 +96,7 @@ active_input_ptr = nullptr;
     activationInt = 0;
     first_itr = true;
     modeldata = modelconfig{};
+    iscolumn_indices_initilized = false;
 }
 
 

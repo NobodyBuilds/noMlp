@@ -114,6 +114,10 @@ bool runnetinf(int curBatch, noMlp &m)
 
 std::vector<float> noMlp::inference_batch(std::vector<float> &inputs)
 {
+
+	active_input_ptr = nullptr;
+inusebatchsize = 0;
+
 	if(inputs.size() <= 0){
 	
 		printf("nomlp: input size shouldn't be zero or negative ,inputs size: (%d)\n", static_cast<int>(inputs.size()));

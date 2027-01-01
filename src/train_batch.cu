@@ -162,7 +162,8 @@ void shuffleindices(noMlp &m, int ds)
 
 float noMlp::train_batch(std::vector<float> &inputs, std::vector<float> &targets)
 {
-
+active_input_ptr = nullptr;
+inusebatchsize = 0;
 	if (modeldata.batchsize <= 1)
 	{
 		printf("nomlp: set batchsize more than 1 in noMlp.init()\n");

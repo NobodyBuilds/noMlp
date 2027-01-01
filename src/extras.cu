@@ -68,7 +68,7 @@ __global__ void setcolumnweights(int n,const int* __restrict__ indices, float* b
     int i =blockIdx.x*blockDim.x+threadIdx.x;
     if(i>= n)return;
 
-    buffer[indices[i]]=weights[i];
+    buffer[i] = weights[indices[i]];
 
 }
 
