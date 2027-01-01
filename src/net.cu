@@ -154,6 +154,8 @@ float *noMlp::forward_device(float *inputs, int batchsize)
     {
         return nullptr;
     }
+    active_input_ptr = inputs;
+inusebatchsize = curbatch;
 
     return d_outputs;
 }

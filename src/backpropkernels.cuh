@@ -18,4 +18,3 @@ __global__ void acumulate_grad_weights(
     const float *dDelta, const float *ddata, float *dWeights,
     const float *dNodeData, int nodedatasize, int curbatch,float* weights_grad);
 
-void convert_weights_to_column_major(noMlp &m);

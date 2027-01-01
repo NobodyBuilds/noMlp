@@ -1,17 +1,23 @@
 #include <cuda_runtime.h>
-#include "backpropkernels.cuh"
 #include "adam.h"
 #include "noMlp.h"
+#include "globals.h"
 
-__global__ void step_buffer(int n,
-                            float *buffer,
-                            const float *__restrict__ grad, float2 *adam_buffer, const float4 beta, const float d_lr, int samples)
+__global__ void step_buffer(int n,int bias_n,
+                            float *buffer,float* buffer2,
+                            const float *__restrict__ grad,const float* __restrict__ grad2, float2 *adam_buffer ,float2* adam_buffer2, const float4 beta, const float d_lr, int samples)
 {
     int i = blockIdx.x * blockDim.x + threadIdx.x;
     if (i >= n)
         return;
 
-    adam_update(buffer[i], adam_buffer[i], grad[i] / samples, d_lr, beta);
+    adam_update(buffer[i], adam_buffer[i], grad[i] / samples, d_lr, beta);//weights
+    if(i<bias_n){
+        //since weights size will alway be more then bias we can do this .it may be wrong
+
+    adam_update(buffer2[i], adam_buffer2[i], grad2[i] / samples, d_lr, beta);//bias
+
+    }
 }
 
 void noMlp::step()
@@ -25,10 +31,8 @@ void noMlp::step()
 
     int threads = 1024;
     int blocks = (weightbuffersize + threads - 1) / threads;
-    step_buffer<<<blocks, threads>>>(weightbuffersize, d_weights, weights_grad, adam_weights, beta, modeldata.lr, accumulated_samples);
-    blocks = (biasbuffersize + threads - 1) / threads;
-    step_buffer<<<blocks, threads>>>(biasbuffersize, d_bias, bias_grad, adam_bias, beta, modeldata.lr, accumulated_samples);
-
+    step_buffer<<<blocks, threads>>>(weightbuffersize,biasbuffersize ,d_weights,d_bias, weights_grad, bias_grad, adam_weights,adam_bias, beta, modeldata.lr, accumulated_samples);
+   
     convert_weights_to_column_major(*this);
     adam_step++;
 }

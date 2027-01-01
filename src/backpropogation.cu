@@ -96,8 +96,8 @@ std::vector<float> noMlp::backward(const std::vector<float> &targets, int batchs
 		compute_delta<<<grid, block,smem_bytes>>>(n, d, l1out, l1w, l1nin, l1d, outlayer, m.d_nodevals, m.d_delta, m.column_major_weights, m.d_target, m.d_preact, m.nodedatabuffersize, m.activationInt, externeal_gradient, softmax,curbatch);
 	}
 	int nin = m.layers[0].node_in;
-	threads = nin > 1024 ? 1024 : nin > 512 ? 512
-											: 256;
+		threads = nin >= 1024 ? 1024 : nin >= 512 ? 512: nin>=256?256:nin >=128?128 :nin>=64 ?64 :32;
+
 	dim3 grid((nin + threads - 1) / threads, curbatch);
 
 
@@ -208,8 +208,8 @@ float *noMlp::backward_device(float *targets, int batchsize, bool external_gradi
 		compute_delta<<<grid, block,smem_bytes>>>(n, d, l1out, l1w, l1nin, l1d, outlayer, m.d_nodevals, m.d_delta, m.column_major_weights, targets, m.d_preact, m.nodedatabuffersize, m.activationInt, external_gradient, softmax,curbatch);
 	}
 	int nin = m.layers[0].node_in;
-	threads = nin > 1024 ? 1024 : nin > 512 ? 512
-											: 256;
+	threads = nin >= 1024 ? 1024 : nin >= 512 ? 512: nin>=256?256:nin >=128?128 :nin>=64 ?64 :32;
+											
 	dim3 grid((nin + threads - 1) / threads, curbatch);
 
 

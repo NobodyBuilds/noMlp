@@ -14,30 +14,35 @@ noMlp is a small multilayer perceptron (MLP) library for C++ and CUDA, built usi
 - Custom weight and bias initialization.
 - Model checkpoint saving and loading.
 
-## Requirements
+## Build on Windows and Linux
 
-- Windows
-- NVIDIA CUDA Toolkit with `nvcc`
-- Visual Studio 2022 C++ x64 build tools
-- C++17
-- An NVIDIA GPU supported by the installed CUDA Toolkit
+Use CMake 3.24+, the NVIDIA CUDA Toolkit with `nvcc` on PATH, and a CUDA-compatible host compiler. Run this from the repository root on either platform.
 
-## Build the library
-
-From the repository root, run:
-
-```powershell
-.\compile\compile.bat
+```sh
+cmake -P build.cmake
 ```
 
-The script compiles the `.cu` and `.cpp` files in `src` and writes the static library to `lib\noMlp.lib`.
+On Windows, use x64 Visual Studio C++ Build Tools and the Windows SDK. The script tries installed MSVC versions in descending order. Each candidate must compile and link a small CUDA program. Failed probes are logged in `build/nvcc-<version>.log`. If needed, supply a portable Visual Studio root with `cmake -DMSVC_ROOT=C:/path/to/Contents -P build.cmake`.
 
-It currently uses the default Visual Studio 2022 Community installation path. If your installation uses a different edition or location, update `VCVARS` in `compile\compile.bat`.
+On Linux, install a C++17 host compiler supported by your CUDA Toolkit and a build tool such as Make. To select a specific host compiler on a fresh build, set `CXX` and `CUDAHOSTCXX` to the same supported compiler before configuring.
 
-Include the `include` directory and link `lib\noMlp.lib` in your application.
+The default output is `build/noMlp.lib` on Windows and `build/libnoMlp.a` on Linux. To target a specific GPU, use `cmake -DCMAKE_CUDA_ARCHITECTURES=86 -P build.cmake`. To install the library and header, run `cmake --install build --config Release --prefix path/to/prefix`.
+
+The standard CMake workflow also works on Linux or in a configured developer shell. Use a separate build directory when switching platforms or generators.
+
+```sh
+cmake -S . -B build/native -DCMAKE_BUILD_TYPE=Release
+cmake --build build/native --config Release
+```
+
+CMake applications can enable CXX and CUDA, call `add_subdirectory(noMlp)` and use `target_link_libraries(app PRIVATE noMlp)`. For a manual build, use nvcc for the final device link on each platform.
 
 ```powershell
-nvcc -std=c++17 -rdc=true -Xcompiler "/std:c++17 /MD" -Iinclude app.cu lib\noMlp.lib -o app.exe
+nvcc -std=c++17 -rdc=true -Xcompiler "/std:c++17 /MD" -Iinclude app.cu build\noMlp.lib -o app.exe
+```
+
+```sh
+nvcc -std=c++17 -rdc=true -Iinclude app.cu build/libnoMlp.a -o app
 ```
 
 ## Model configuration
@@ -320,4 +325,3 @@ Planned improvements include:
 - Shared memory and matrix multiplication tiling.
 - Reduced memory transfers.
 - CUDA stream support.
-- Linux and CMake support.

@@ -9,7 +9,8 @@ inline int blocks(int n, int thread)
     return (n + thread - 1) / thread;
 }
 
-inline bool freemem(float *&ptr, const char *label)
+template<typename x> 
+inline bool freemem(x *&ptr, const char *label)
 {
     if (ptr != nullptr)
     {
@@ -24,7 +25,8 @@ inline bool freemem(float *&ptr, const char *label)
     return true;
 }
 
-inline bool getmem(float *&ptr, size_t size, const char *label)
+template<typename x> 
+inline bool getmem(x *&ptr, size_t size, const char *label)
 {
     if (ptr != nullptr)
     {
@@ -44,7 +46,8 @@ inline bool getmem(float *&ptr, size_t size, const char *label)
     return err == cudaSuccess;
 }
 
-inline bool memset(float *ptr, int value, size_t size, const char *label)
+template<typename x> 
+inline bool memset(x *ptr, int value, size_t size, const char *label)
 {
     const cudaError_t err = cudaMemset(ptr, value, size);
     std::string msg = "Failed to memset device memory for ->" + std::string(label);
@@ -53,7 +56,8 @@ inline bool memset(float *ptr, int value, size_t size, const char *label)
     return err == cudaSuccess;
 }
 
-inline bool memCopy(float *dst, const float *src, size_t size, cudaMemcpyKind kind, const char *label)
+template<typename x> 
+inline bool memCopy(x *dst, const x *src, size_t size, cudaMemcpyKind kind, const char *label)
 {
     const cudaError_t err = cudaMemcpy(dst, src, size, kind);
     
@@ -62,3 +66,5 @@ inline bool memCopy(float *dst, const float *src, size_t size, cudaMemcpyKind ki
     geterror(newLabel, err);
     return err == cudaSuccess;
 }
+
+ void convert_weights_to_column_major(noMlp &m);

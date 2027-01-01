@@ -11,33 +11,7 @@
 
 #include <cmath>
 
-// Converts each row-major weight matrix to column-major storage.
-__global__ void convertr2c(const float *rw, float *cw, int n, int weight_index, int l_out, int lnin)
-{
-    int i = blockIdx.x * blockDim.x + threadIdx.x;
-    if (i >= n)
-        return;
 
-    const int input = i % lnin;
-    const int output = i / lnin;
-    cw[weight_index + i] = rw[weight_index + input * l_out + output];
-}
-
-void convert_weights_to_column_major(noMlp &m)
-{
-    for (int layer = 0; layer < m.layers_count; ++layer)
-    {
-        const layerstruct &weights = m.layers[layer];
-        const int l_out = weights.node_out;
-        const int lnin = weights.node_in;
-        const int weight_index = weights.weight_index;
-        const size_t layer_weight_size = static_cast<size_t>(lnin) * l_out;
-
-        convertr2c<<<(layer_weight_size + 255) / 256, 256>>>(
-            m.d_weights, m.column_major_weights, static_cast<int>(layer_weight_size),
-            weight_index, l_out, lnin);
-    }
-}
 
 __global__ void compute_delta(int n, int d, int l1_nout, int l1w, int l1_nin,
                               int l1d, bool outlayer, const float *__restrict__ nodedata, float *dDelta,

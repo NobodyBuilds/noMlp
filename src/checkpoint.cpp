@@ -7,7 +7,8 @@
 #include <vector>
 #include "noMlp.h"
 #include "adam.h"
-#include "backpropkernels.cuh"
+#include "globals.h"
+
 namespace
 {
 template <typename T>

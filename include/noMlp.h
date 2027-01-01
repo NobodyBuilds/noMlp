@@ -76,6 +76,8 @@ struct modelconfig
 class noMlp
 {
 private:
+
+
 public:
     std::vector<layerstruct> layers;
     std::vector<float> host_outputs;
@@ -91,6 +93,8 @@ public:
 
     float *d_weights = nullptr;
     float *column_major_weights = nullptr;
+    int* colum_index=nullptr;
+    bool iscolumn_indices_initilized =false;
     float *d_bias = nullptr;
     float* d_inputs_grad=nullptr;
     float *d_nodevals = nullptr;
