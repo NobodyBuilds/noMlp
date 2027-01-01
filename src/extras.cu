@@ -36,7 +36,7 @@ void noMlp::uploadCustomBiases(std::vector<float> &bias)
 
 void noMlp::getWeights(std::vector<float>& constainer){
     constainer.resize(weightbuffersize);
-    if (!geterror("getting weights copy", cudaMemcpy(&constainer, d_weights, weightbuffersize * sizeof(float), cudaMemcpyDeviceToHost)))
+    if (!geterror("getting weights copy", cudaMemcpy(constainer.data(), d_weights, weightbuffersize * sizeof(float), cudaMemcpyDeviceToHost)))
     {
         return;
     }
@@ -44,7 +44,7 @@ void noMlp::getWeights(std::vector<float>& constainer){
 }
 void noMlp::getBias(std::vector<float>& constainer){
     constainer.resize(biasbuffersize);
-    if (!geterror("getting bias copy", cudaMemcpy(&constainer, d_bias, biasbuffersize * sizeof(float), cudaMemcpyDeviceToHost)))
+    if (!geterror("getting bias copy", cudaMemcpy(constainer.data(), d_bias, biasbuffersize * sizeof(float), cudaMemcpyDeviceToHost)))
     {
         return;
     }

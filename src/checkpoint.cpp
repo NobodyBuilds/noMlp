@@ -170,6 +170,7 @@ bool noMlp::save_checkpoint()
     std::printf("nomlp: checkpoint saved\n");
     } catch (const std::exception &error) {
         printf("nomlp: checkpoint save failed: %s\n", error.what());
+        return false;
     }
     return true;
 }
@@ -231,6 +232,7 @@ bool noMlp::load_checkpoint()
     std::printf("nomlp: checkpoint loaded\n");
     } catch (const std::exception &error) {
         printf("nomlp: checkpoint load failed: %s\n", error.what());
+        return false;
     }
     return true;
 }
