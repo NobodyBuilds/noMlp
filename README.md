@@ -1,327 +1,121 @@
 # noMlp
 
-noMlp is a small multilayer perceptron (MLP) library for C++ and CUDA, built using custom CUDA kernels. It supports single-sample and batched training, external gradient backpropagation, gradient accumulation, and GPU-resident forward and backward passes.
+noMlp is a lightweight C++17/CUDA library for training and running multilayer perceptrons (MLPs) on NVIDIA GPUs. An MLP is a network of fully connected layers that maps a fixed number of inputs to a fixed number of outputs.
+
+Use noMlp for regression, classification, or as part of a larger CUDA pipeline. It focuses on GPU performance for dense networks. Custom CUDA kernels and a device-pointer API let native applications train models and pass data between GPU operations without copying intermediate results back to the CPU.
 
 ## Features
 
-- Custom CUDA kernels for forward and backward propagation.
-- Single-sample and batched training.
-- Host and device-pointer APIs.
-- External gradient support.
-- Gradient accumulation and separate optimizer updates.
-- Adam optimizer.
-- Linear and softmax output modes.
-- Custom weight and bias initialization.
-- Model checkpoint saving and loading.
+- Train one sample at a time or pass in a whole dataset for mini-batch training with Adam.
+- Choose tanh, ReLU, leaky ReLU, or SiLU for hidden layers and linear or softmax outputs.
+- Work with C++ vectors or keep inputs, outputs, and gradients on the GPU.
+- Supply custom loss gradients, accumulate gradients, and control when parameters update.
+- Upload your own weights and biases or save and restore model parameters and Adam state.
 
-## Build on Windows and Linux
+## Requirements
 
-Use CMake 3.24+, the NVIDIA CUDA Toolkit with `nvcc` on PATH, and a CUDA-compatible host compiler. Run this from the repository root on either platform.
+- CMake 3.24 or newer and the NVIDIA CUDA Toolkit with `nvcc` on your `PATH`.
+- A C++17 host compiler supported by your CUDA Toolkit.
+- A CUDA-capable NVIDIA GPU and compatible driver to run the model. Both APIs use CUDA.
+
+## Build the static library
+
+Run the commands from the repository root. Both builds default to Release.
+
+### Windows
+
+Install the x64 Visual Studio C++ Build Tools with MSVC, NMake, and the Windows SDK. Run the build script in PowerShell.
+
+```powershell
+cmake -P build.cmake
+```
+
+The script tests installed MSVC toolsets with `nvcc` and uses the first compatible one. The output is `build/noMlp.lib`.
+
+### Linux
+
+Install a compatible host compiler such as GCC and a build tool such as Make. Run the build script in a terminal.
 
 ```sh
 cmake -P build.cmake
 ```
 
-On Windows, use x64 Visual Studio C++ Build Tools and the Windows SDK. The script tries installed MSVC versions in descending order. Each candidate must compile and link a small CUDA program. Failed probes are logged in `build/nvcc-<version>.log`. If needed, supply a portable Visual Studio root with `cmake -DMSVC_ROOT=C:/path/to/Contents -P build.cmake`.
+The output is `build/libnoMlp.a`. See [build options and manual linking](DOCUMENTATION.md#build-options-and-manual-linking) for compiler selection, GPU targets, and installation.
 
-On Linux, install a C++17 host compiler supported by your CUDA Toolkit and a build tool such as Make. To select a specific host compiler on a fresh build, set `CXX` and `CUDAHOSTCXX` to the same supported compiler before configuring.
+## Link to a CMake project
 
-The default output is `build/noMlp.lib` on Windows and `build/libnoMlp.a` on Linux. To target a specific GPU, use `cmake -DCMAKE_CUDA_ARCHITECTURES=86 -P build.cmake`. To install the library and header, run `cmake --install build --config Release --prefix path/to/prefix`.
+Place the repository in a `noMlp/` subdirectory of your application. The following `CMakeLists.txt` builds the example below as `app.cu`. This approach builds the library with your app, so you can skip the standalone build.
 
-The standard CMake workflow also works on Linux or in a configured developer shell. Use a separate build directory when switching platforms or generators.
+```cmake
+cmake_minimum_required(VERSION 3.24)
+project(example LANGUAGES CXX CUDA)
 
-```sh
-cmake -S . -B build/native -DCMAKE_BUILD_TYPE=Release
-cmake --build build/native --config Release
+add_subdirectory(noMlp)
+add_executable(app app.cu)
+target_compile_features(app PRIVATE cuda_std_17)
+target_link_libraries(app PRIVATE noMlp)
 ```
 
-CMake applications can enable CXX and CUDA, call `add_subdirectory(noMlp)` and use `target_link_libraries(app PRIVATE noMlp)`. For a manual build, use nvcc for the final device link on each platform.
+For an existing target, enable CXX and CUDA in the parent project and use your target name in place of `app`. If your code is plain C++, keep your `.cpp` files and omit the `cuda_std_17` line. The `noMlp` target supplies the include directory, C++17 requirement, and CUDA runtime dependency.
 
-```powershell
-nvcc -std=c++17 -rdc=true -Xcompiler "/std:c++17 /MD" -Iinclude app.cu build\noMlp.lib -o app.exe
-```
+## Train a small network
 
-```sh
-nvcc -std=c++17 -rdc=true -Iinclude app.cu build/libnoMlp.a -o app
-```
-
-## Model configuration
-
-Set `network` to the node counts from input to output. `node_in` and `node_out` must match the first and last entries.
-
-`batchsize` defines the maximum batch size supported by the initialized model.
-
-```cpp
-modelconfig config;
-
-config.node_in = 2;
-config.node_out = 1;
-config.batchsize = 32;
-config.lr = 0.01f;
-
-config.activation = activationType::tanh;
-config.output_mode = outputmode::linearMse;
-
-config.network = {2, 8, 4, 1};
-
-noMlp model;
-model.init(config);
-```
-
-### Activation functions
-
-- `activationType::tanh`
-- `activationType::relu`
-- `activationType::leakyRelu`
-- `activationType::silu`
-
-### Output modes
-
-- `outputmode::linearMse`
-- `outputmode::softmaxCrossEntrophy`
-
-## Single-sample training
-
-The forward pass returns the model output. The backward pass calculates and accumulates gradients and returns the input gradients.
-
-Call `step()` to update weights and biases, and `zero_grad()` to clear accumulated gradients.
+Save this example as `app.cu` next to your application's `CMakeLists.txt`. The network learns to add two inputs from four training pairs. Each call to `train_batch()` makes one pass over the data and updates the model. The final prediction for `(1, 1)` should be close to `2`.
 
 ```cpp
 #include "noMlp.h"
-#include <vector>
 #include <cstdio>
+#include <vector>
 
 int main()
 {
     modelconfig config;
-
     config.node_in = 2;
     config.node_out = 1;
-    config.batchsize = 1;
+    config.network = {2, 8, 1};
+    config.batchsize = 4;
     config.lr = 0.01f;
-    config.network = {2, 4, 1};
 
     noMlp model;
     model.init(config);
-
     if (model.layers.empty())
         return 1;
 
-    std::vector<float> input{0.25f, 0.75f};
-    std::vector<float> target{1.0f};
+    std::vector<float> inputs{0, 0,  0, 1,  1, 0,  1, 1};
+    std::vector<float> targets{0, 1, 1, 2};
+    for (int epoch = 0; epoch < 200; ++epoch)
+        model.train_batch(inputs, targets);
 
-    model.zero_grad();
+    std::vector<float> sample{1, 1};
+    auto prediction = model.inference_batch(sample);
+    if (prediction.empty())
+        return 1;
 
-    std::vector<float> output = model.forward(input, 1);
-
-    std::vector<float> input_grad = model.backward(target, 1);
-
-    model.step();
-    model.zero_grad();
-
-    if (!output.empty())
-        std::printf("prediction: %f\n", output[0]);
-
-    model.close();
-
-    return 0;
+    std::printf("1 + 1 = %.3f\n", prediction[0]);
 }
 ```
 
-## Batched training
+Build and run from the application directory. On **Windows**, use an x64 Developer PowerShell with an MSVC toolset supported by your CUDA Toolkit.
 
-Input samples and targets are stored consecutively in row order.
-
-The input vector must contain `batchsize * node_in` elements, and the target vector must contain `batchsize * node_out` elements.
-
-```cpp
-std::vector<float> inputs{
-    0.0f, 0.0f,
-    0.0f, 1.0f,
-    1.0f, 0.0f,
-    1.0f, 1.0f
-};
-
-std::vector<float> targets{
-    0.0f, 1.0f, 1.0f, 0.0f
-};
-
-model.zero_grad();
-
-auto outputs = model.forward(inputs, 4);
-auto input_grad = model.backward(targets, 4);
-
-model.step();
-model.zero_grad();
+```powershell
+$env:NVCC_PREPEND_FLAGS = "--use-local-env"
+cmake -S . -B build -G "NMake Makefiles" -DCMAKE_BUILD_TYPE=Release -DCMAKE_TRY_COMPILE_CONFIGURATION=Release
+cmake --build build --config Release
+.\build\app.exe
 ```
 
-The model must be initialized with a batch size greater than or equal to the requested batch size.
+On **Linux**, build and run from a terminal.
 
-For end-to-end batched training, use `train_batch()`:
-
-```cpp
-float loss = model.train_batch(inputs, targets);
+```sh
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build --config Release
+./build/app
 ```
 
-For batched inference:
+See [DOCUMENTATION.md](DOCUMENTATION.md) for the complete API reference, training examples, device memory rules, and troubleshooting.
 
-```cpp
-auto outputs = model.inference_batch(inputs);
-```
+## Benchmarks
 
-## Gradient accumulation
+## Project status and plans
 
-Multiple forward and backward passes can be performed before updating the model parameters.
-
-```cpp
-model.zero_grad();
-
-for (int i = 0; i < iterations; i++)
-{
-    model.forward(inputs, batchsize);
-    model.backward(targets, batchsize);
-}
-
-model.step();
-model.zero_grad();
-```
-
-The optimizer averages accumulated gradients using the number of accumulated samples.
-
-## External gradients
-
-The backward API supports externally calculated gradients, allowing noMlp models to be integrated into larger neural networks and custom training pipelines.
-
-```cpp
-auto outputs = model.forward(inputs, batchsize);
-
-// Calculate the gradient of the loss with respect
-// to the model output.
-
-auto input_grad = model.backward(
-    output_gradients,
-    batchsize,
-    true
-);
-```
-
-Set `external_gradient` to `true` when passing externally calculated gradients instead of targets.
-
-## Device API
-
-The device API accepts and returns CUDA device pointers, allowing intermediate data to remain in GPU memory without unnecessary host-device transfers.
-
-```cpp
-float* d_output = model.forward_device(
-    d_inputs,
-    batchsize
-);
-
-float* d_input_grad = model.backward_device(
-    d_targets,
-    batchsize
-);
-
-model.step();
-model.zero_grad();
-```
-
-External gradients are also supported by the device API.
-
-```cpp
-float* d_input_grad = model.backward_device(
-    d_output_grad,
-    batchsize,
-    true
-);
-```
-
-The input and target buffers must already be allocated in device memory.
-
-The input buffer passed to `forward_device()` must remain allocated and unchanged until the corresponding backward operations finish executing.
-
-Returned device pointers refer to memory owned by the model. Do not free them manually. Subsequent model operations may overwrite their contents.
-
-## Custom weights and biases
-
-Custom weights and biases can be uploaded to an initialized model.
-
-```cpp
-model.uploadCustomWeights(weights);
-model.uploadCustomBiases(biases);
-```
-
-Model weights and biases can also be copied to the host.
-
-```cpp
-std::vector<float> weights;
-std::vector<float> biases;
-
-model.getWeights(weights);
-model.getBias(biases);
-```
-
-## Learning rate
-
-The learning rate can be changed after model initialization.
-
-```cpp
-model.update_learning_rate(0.001f);
-```
-
-## Checkpoints
-
-Set a checkpoint directory before saving or loading. Loading requires an initialized model with a matching network structure.
-
-```cpp
-model.update_checkpoint_address("checkpoints/demo");
-
-bool saved = model.save_checkpoint();
-bool loaded = model.load_checkpoint();
-```
-
-Both checkpoint functions return a boolean indicating success or failure.
-
-## API reference
-
-| Function | Description |
-|---|---|
-| `init()` | Initialize the model and allocate GPU memory |
-| `close()` | Release model resources |
-| `forward()` | Forward pass using host data |
-| `backward()` | Backward pass using host data |
-| `forward_device()` | Forward pass using device data |
-| `backward_device()` | Backward pass using device data |
-| `train_batch()` | End-to-end batched training |
-| `inference_batch()` | Batched inference |
-| `step()` | Update weights and biases |
-| `zero_grad()` | Clear accumulated gradients |
-| `uploadCustomWeights()` | Upload custom weights |
-| `uploadCustomBiases()` | Upload custom biases |
-| `getWeights()` | Retrieve model weights |
-| `getBias()` | Retrieve model biases |
-| `update_learning_rate()` | Change the learning rate |
-| `update_checkpoint_address()` | Change the checkpoint directory |
-| `save_checkpoint()` | Save a model checkpoint |
-| `load_checkpoint()` | Load a model checkpoint |
-
-## Memory management
-
-Each model instance maintains its own CUDA buffers, parameters, gradients and optimizer state.
-
-Call `close()` when the model is no longer needed.
-
-```cpp
-model.close();
-```
-
-## Project status
-
-noMlp is under active development with a focus on CUDA performance, simple APIs and integration into custom neural network architectures.
-
-Planned improvements include:
-
-- Further CUDA kernel optimization.
-- Shared memory and matrix multiplication tiling.
-- Reduced memory transfers.
-- CUDA stream support.
+noMlp is under active development. Planned work includes further CUDA kernel tuning, reducing host–device transfers, and adding an API for selecting CUDA streams.
