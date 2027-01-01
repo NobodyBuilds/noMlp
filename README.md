@@ -135,11 +135,9 @@ The median Adam speedup was **8.67× at batches ≤64** and **0.43× at batches 
 
 **Inference speedup heatmap**
 
-(image)
+<img width="2880" height="1376" alt="heatmap_inference" src="https://github.com/user-attachments/assets/fe68a4a3-82da-47a7-9976-a436913eeb50" />
 
-**Training speedup heatmap**
 
-(image)
 
 ### Inference and PyTorch execution modes
 
@@ -162,11 +160,10 @@ A second run tested native LibTorch and `torch.compile` with CUDA Graphs at batc
 
 **Inference latency**
 
-(image)
+<img width="2880" height="2540" alt="inference_latency - Copy" src="https://github.com/user-attachments/assets/57874d79-2cff-4929-a5c9-9485016607a0" />
 
-**Inference throughput**
 
-(image)
+
 
 ### Adam training and convergence
 
@@ -183,11 +180,9 @@ On the fixed RL batch, both models reduced loss from 1.3366 to 0.5622 after 10 s
 
 **Training latency**
 
-(image)
+<img width="2880" height="2540" alt="train_latency" src="https://github.com/user-attachments/assets/838b2d78-c6ff-49df-ba47-423880ede812" />
 
-**Training loss versus elapsed time**
 
-(image)
 
 ### Memory and compute
 
@@ -202,17 +197,14 @@ Buffer memory is shown as allocated / peak MiB. Effective GFLOP/s counts dense m
 
 Backward was noMlp’s slowest component in all 38 verified cases at batches ≥1,024. The weight-gradient kernel loops over the batch per weight, making it a good candidate for profiling. The smaller inference advantage against LibTorch also suggests that host dispatch affects small-network results.
 
-**Peak buffer memory**
-
-(image)
+)
 
 **Effective GFLOP/s**
 
-(image)
+<img width="2880" height="2540" alt="inference_gflops" src="https://github.com/user-attachments/assets/0eb87c68-28b7-415c-9f42-fa30bc9c42b6" />
 
-**Scaling with parameter count**
 
-(image)
+
 
 ### FP16 inference · tiny-cuda-nn
 
@@ -220,9 +212,7 @@ NVIDIA’s FullyFusedMLP kernel beat eager PyTorch FP16 in **16 of 16** verified
 
 The test used two hidden layers of width 64 or 128, 16 inputs and outputs, no biases and batches from 256 to 32,768. The full binding was unavailable, so the suite built NVIDIA’s pinned inference kernel directly. noMlp has no equivalent FP16 path. No cross-precision speedup or tiny-cuda-nn training result is claimed.
 
-**FP16 inference latency and throughput**
 
-(image)
 
 ### Correctness and reproduction
 
