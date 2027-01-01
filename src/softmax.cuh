@@ -7,3 +7,4 @@
 
 
 void applySoftmax(noMlp &m, int curbatch);
+//idk
