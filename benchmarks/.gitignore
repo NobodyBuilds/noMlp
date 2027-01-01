@@ -1,0 +1,8 @@
+/build/
+/deps/
+/__pycache__/
+*.log
+/results/*.tmp
+/results/graphs/*.tmp
+/results/smoke.json
+/results/modes-smoke.json

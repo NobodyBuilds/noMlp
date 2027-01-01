@@ -1,0 +1,210 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="688" viewBox="0 0 1440 688">
+<title>noMlp relative to PyTorch   /   Inference</title>
+<rect x="0.00" y="0.00" width="1440.00" height="688.00" fill="#FFFFFF"/>
+<rect x="48.00" y="36.00" width="6.00" height="63.00" fill="#007F75"/>
+<text x="72.00" y="52.00" fill="#10293D" font-size="32" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="start" dominant-baseline="central">noMlp relative to PyTorch   /   Inference</text>
+<text x="73.00" y="89.00" fill="#435C70" font-size="18" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="400" text-anchor="start" dominant-baseline="central">Median PyTorch time ÷ noMlp time   •   Teal above 1× favors noMlp   •   Orange below 1× favors PyTorch   •   FP32</text>
+<text x="223.54" y="152.00" fill="#10293D" font-size="16" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">1</text>
+<text x="154.00" y="205.00" fill="#10293D" font-size="16" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="end" dominant-baseline="central">Tiny</text>
+<rect x="177.00" y="178.00" width="89.08" height="55.00" fill="#3f938c"/>
+<text x="221.54" y="205.00" fill="white" font-size="15" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">3.78×</text>
+<text x="154.00" y="265.00" fill="#10293D" font-size="16" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="end" dominant-baseline="central">RL</text>
+<rect x="177.00" y="238.00" width="89.08" height="55.00" fill="#05746b"/>
+<text x="221.54" y="265.00" fill="white" font-size="15" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">7.49×</text>
+<text x="154.00" y="325.00" fill="#10293D" font-size="16" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="end" dominant-baseline="central">Small</text>
+<rect x="177.00" y="298.00" width="89.08" height="55.00" fill="#4a9993"/>
+<text x="221.54" y="325.00" fill="white" font-size="15" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">3.33×</text>
+<text x="154.00" y="385.00" fill="#10293D" font-size="16" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="end" dominant-baseline="central">Medium</text>
+<rect x="177.00" y="358.00" width="89.08" height="55.00" fill="#59a19b"/>
+<text x="221.54" y="385.00" fill="#10293D" font-size="15" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">2.87×</text>
+<text x="154.00" y="445.00" fill="#10293D" font-size="16" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="end" dominant-baseline="central">Large</text>
+<rect x="177.00" y="418.00" width="89.08" height="55.00" fill="#d4947c"/>
+<text x="221.54" y="445.00" fill="#10293D" font-size="15" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">0.44×</text>
+<text x="154.00" y="505.00" fill="#10293D" font-size="16" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="end" dominant-baseline="central">Uniform64</text>
+<rect x="177.00" y="478.00" width="89.08" height="55.00" fill="#2f8b83"/>
+<text x="221.54" y="505.00" fill="white" font-size="15" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">4.50×</text>
+<text x="154.00" y="565.00" fill="#10293D" font-size="16" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="end" dominant-baseline="central">Uniform128</text>
+<rect x="177.00" y="538.00" width="89.08" height="55.00" fill="#68aaa5"/>
+<text x="221.54" y="565.00" fill="#10293D" font-size="15" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">2.45×</text>
+<text x="316.62" y="152.00" fill="#10293D" font-size="16" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">16</text>
+<rect x="270.08" y="178.00" width="89.08" height="55.00" fill="#5da49e"/>
+<text x="314.62" y="205.00" fill="#10293D" font-size="15" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">2.73×</text>
+<rect x="270.08" y="238.00" width="89.08" height="55.00" fill="#83b9b4"/>
+<text x="314.62" y="265.00" fill="#10293D" font-size="15" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">1.92×</text>
+<rect x="270.08" y="298.00" width="89.08" height="55.00" fill="#017168"/>
+<text x="314.62" y="325.00" fill="white" font-size="15" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">7.95×</text>
+<rect x="270.08" y="358.00" width="89.08" height="55.00" fill="#EDF1F5"/>
+<text x="314.62" y="385.00" fill="#10293D" font-size="15" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">—</text>
+<rect x="270.08" y="418.00" width="89.08" height="55.00" fill="#EDF1F5"/>
+<text x="314.62" y="445.00" fill="#10293D" font-size="15" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">—</text>
+<rect x="270.08" y="478.00" width="89.08" height="55.00" fill="#22847c"/>
+<text x="314.62" y="505.00" fill="white" font-size="15" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">5.23×</text>
+<rect x="270.08" y="538.00" width="89.08" height="55.00" fill="#43958f"/>
+<text x="314.62" y="565.00" fill="white" font-size="15" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">3.60×</text>
+<text x="409.69" y="152.00" fill="#10293D" font-size="16" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">32</text>
+<rect x="363.15" y="178.00" width="89.08" height="55.00" fill="#79b3ae"/>
+<text x="407.69" y="205.00" fill="#10293D" font-size="15" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">2.10×</text>
+<rect x="363.15" y="238.00" width="89.08" height="55.00" fill="#70aea9"/>
+<text x="407.69" y="265.00" fill="#10293D" font-size="15" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">2.28×</text>
+<rect x="363.15" y="298.00" width="89.08" height="55.00" fill="#007168"/>
+<text x="407.69" y="325.00" fill="white" font-size="15" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">7.96×</text>
+<rect x="363.15" y="358.00" width="89.08" height="55.00" fill="#499993"/>
+<text x="407.69" y="385.00" fill="white" font-size="15" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">3.36×</text>
+<rect x="363.15" y="418.00" width="89.08" height="55.00" fill="#EDF1F5"/>
+<text x="407.69" y="445.00" fill="#10293D" font-size="15" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">—</text>
+<rect x="363.15" y="478.00" width="89.08" height="55.00" fill="#389089"/>
+<text x="407.69" y="505.00" fill="white" font-size="15" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">4.05×</text>
+<rect x="363.15" y="538.00" width="89.08" height="55.00" fill="#007168"/>
+<text x="407.69" y="565.00" fill="white" font-size="15" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">8.35×</text>
+<text x="502.77" y="152.00" fill="#10293D" font-size="16" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">64</text>
+<rect x="456.23" y="178.00" width="89.08" height="55.00" fill="#83b8b4"/>
+<text x="500.77" y="205.00" fill="#10293D" font-size="15" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">1.93×</text>
+<rect x="456.23" y="238.00" width="89.08" height="55.00" fill="#308b84"/>
+<text x="500.77" y="265.00" fill="white" font-size="15" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">4.46×</text>
+<rect x="456.23" y="298.00" width="89.08" height="55.00" fill="#519d97"/>
+<text x="500.77" y="325.00" fill="white" font-size="15" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">3.09×</text>
+<rect x="456.23" y="358.00" width="89.08" height="55.00" fill="#e8ccc2"/>
+<text x="500.77" y="385.00" fill="#10293D" font-size="15" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">0.79×</text>
+<rect x="456.23" y="418.00" width="89.08" height="55.00" fill="#EDF1F5"/>
+<text x="500.77" y="445.00" fill="#10293D" font-size="15" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">—</text>
+<rect x="456.23" y="478.00" width="89.08" height="55.00" fill="#4d9b94"/>
+<text x="500.77" y="505.00" fill="white" font-size="15" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">3.25×</text>
+<rect x="456.23" y="538.00" width="89.08" height="55.00" fill="#43958f"/>
+<text x="500.77" y="565.00" fill="white" font-size="15" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">3.60×</text>
+<text x="595.85" y="152.00" fill="#10293D" font-size="16" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">128</text>
+<rect x="549.31" y="178.00" width="89.08" height="55.00" fill="#07756c"/>
+<text x="593.85" y="205.00" fill="white" font-size="15" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">7.27×</text>
+<rect x="549.31" y="238.00" width="89.08" height="55.00" fill="#3d928b"/>
+<text x="593.85" y="265.00" fill="white" font-size="15" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">3.86×</text>
+<rect x="549.31" y="298.00" width="89.08" height="55.00" fill="#3e938c"/>
+<text x="593.85" y="325.00" fill="white" font-size="15" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">3.81×</text>
+<rect x="549.31" y="358.00" width="89.08" height="55.00" fill="#d7e6e5"/>
+<text x="593.85" y="385.00" fill="#10293D" font-size="15" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">1.10×</text>
+<rect x="549.31" y="418.00" width="89.08" height="55.00" fill="#EDF1F5"/>
+<text x="593.85" y="445.00" fill="#10293D" font-size="15" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">—</text>
+<rect x="549.31" y="478.00" width="89.08" height="55.00" fill="#499993"/>
+<text x="593.85" y="505.00" fill="white" font-size="15" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">3.36×</text>
+<rect x="549.31" y="538.00" width="89.08" height="55.00" fill="#348d86"/>
+<text x="593.85" y="565.00" fill="white" font-size="15" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">4.26×</text>
+<text x="688.92" y="152.00" fill="#10293D" font-size="16" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">256</text>
+<rect x="642.38" y="178.00" width="89.08" height="55.00" fill="#4c9a94"/>
+<text x="686.92" y="205.00" fill="white" font-size="15" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">3.28×</text>
+<rect x="642.38" y="238.00" width="89.08" height="55.00" fill="#8abcb8"/>
+<text x="686.92" y="265.00" fill="#10293D" font-size="15" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">1.81×</text>
+<rect x="642.38" y="298.00" width="89.08" height="55.00" fill="#8bbdb9"/>
+<text x="686.92" y="325.00" fill="#10293D" font-size="15" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">1.80×</text>
+<rect x="642.38" y="358.00" width="89.08" height="55.00" fill="#dca997"/>
+<text x="686.92" y="385.00" fill="#10293D" font-size="15" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">0.57×</text>
+<rect x="642.38" y="418.00" width="89.08" height="55.00" fill="#EDF1F5"/>
+<text x="686.92" y="445.00" fill="#10293D" font-size="15" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">—</text>
+<rect x="642.38" y="478.00" width="89.08" height="55.00" fill="#64a8a2"/>
+<text x="686.92" y="505.00" fill="#10293D" font-size="15" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">2.55×</text>
+<rect x="642.38" y="538.00" width="89.08" height="55.00" fill="#8cbdba"/>
+<text x="686.92" y="565.00" fill="#10293D" font-size="15" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">1.78×</text>
+<text x="782.00" y="152.00" fill="#10293D" font-size="16" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">512</text>
+<rect x="735.46" y="178.00" width="89.08" height="55.00" fill="#82b8b4"/>
+<text x="780.00" y="205.00" fill="#10293D" font-size="15" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">1.94×</text>
+<rect x="735.46" y="238.00" width="89.08" height="55.00" fill="#b0d1ce"/>
+<text x="780.00" y="265.00" fill="#10293D" font-size="15" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">1.37×</text>
+<rect x="735.46" y="298.00" width="89.08" height="55.00" fill="#92c1bd"/>
+<text x="780.00" y="325.00" fill="#10293D" font-size="15" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">1.69×</text>
+<rect x="735.46" y="358.00" width="89.08" height="55.00" fill="#c76e4e"/>
+<text x="780.00" y="385.00" fill="white" font-size="15" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">0.26×</text>
+<rect x="735.46" y="418.00" width="89.08" height="55.00" fill="#EDF1F5"/>
+<text x="780.00" y="445.00" fill="#10293D" font-size="15" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">—</text>
+<rect x="735.46" y="478.00" width="89.08" height="55.00" fill="#4a9993"/>
+<text x="780.00" y="505.00" fill="white" font-size="15" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">3.34×</text>
+<rect x="735.46" y="538.00" width="89.08" height="55.00" fill="#94c2be"/>
+<text x="780.00" y="565.00" fill="#10293D" font-size="15" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">1.67×</text>
+<text x="875.08" y="152.00" fill="#10293D" font-size="16" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">1024</text>
+<rect x="828.54" y="178.00" width="89.08" height="55.00" fill="#1e817a"/>
+<text x="873.08" y="205.00" fill="white" font-size="15" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">5.49×</text>
+<rect x="828.54" y="238.00" width="89.08" height="55.00" fill="#5aa29d"/>
+<text x="873.08" y="265.00" fill="#10293D" font-size="15" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">2.82×</text>
+<rect x="828.54" y="298.00" width="89.08" height="55.00" fill="#9fc8c5"/>
+<text x="873.08" y="325.00" fill="#10293D" font-size="15" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">1.53×</text>
+<rect x="828.54" y="358.00" width="89.08" height="55.00" fill="#b74218"/>
+<text x="873.08" y="385.00" fill="white" font-size="15" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">0.13×</text>
+<rect x="828.54" y="418.00" width="89.08" height="55.00" fill="#EDF1F5"/>
+<text x="873.08" y="445.00" fill="#10293D" font-size="15" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">—</text>
+<rect x="828.54" y="478.00" width="89.08" height="55.00" fill="#74b0ab"/>
+<text x="873.08" y="505.00" fill="#10293D" font-size="15" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">2.21×</text>
+<rect x="828.54" y="538.00" width="89.08" height="55.00" fill="#80b6b2"/>
+<text x="873.08" y="565.00" fill="#10293D" font-size="15" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">1.98×</text>
+<text x="968.15" y="152.00" fill="#10293D" font-size="16" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">2048</text>
+<rect x="921.62" y="178.00" width="89.08" height="55.00" fill="#318b84"/>
+<text x="966.15" y="205.00" fill="white" font-size="15" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">4.43×</text>
+<rect x="921.62" y="238.00" width="89.08" height="55.00" fill="#e5c3b7"/>
+<text x="966.15" y="265.00" fill="#10293D" font-size="15" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">0.74×</text>
+<rect x="921.62" y="298.00" width="89.08" height="55.00" fill="#bdd8d6"/>
+<text x="966.15" y="325.00" fill="#10293D" font-size="15" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">1.26×</text>
+<rect x="921.62" y="358.00" width="89.08" height="55.00" fill="#b74116"/>
+<text x="966.15" y="385.00" fill="white" font-size="15" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">0.12×</text>
+<rect x="921.62" y="418.00" width="89.08" height="55.00" fill="#bf5833"/>
+<text x="966.15" y="445.00" fill="white" font-size="15" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">0.18×</text>
+<rect x="921.62" y="478.00" width="89.08" height="55.00" fill="#bcd7d5"/>
+<text x="966.15" y="505.00" fill="#10293D" font-size="15" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">1.26×</text>
+<rect x="921.62" y="538.00" width="89.08" height="55.00" fill="#dba693"/>
+<text x="966.15" y="565.00" fill="#10293D" font-size="15" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">0.55×</text>
+<text x="1061.23" y="152.00" fill="#10293D" font-size="16" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">4096</text>
+<rect x="1014.69" y="178.00" width="89.08" height="55.00" fill="#e0b6a6"/>
+<text x="1059.23" y="205.00" fill="#10293D" font-size="15" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">0.65×</text>
+<rect x="1014.69" y="238.00" width="89.08" height="55.00" fill="#a8ccc9"/>
+<text x="1059.23" y="265.00" fill="#10293D" font-size="15" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">1.44×</text>
+<rect x="1014.69" y="298.00" width="89.08" height="55.00" fill="#deb09f"/>
+<text x="1059.23" y="325.00" fill="#10293D" font-size="15" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">0.61×</text>
+<rect x="1014.69" y="358.00" width="89.08" height="55.00" fill="#bb4d24"/>
+<text x="1059.23" y="385.00" fill="white" font-size="15" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">0.15×</text>
+<rect x="1014.69" y="418.00" width="89.08" height="55.00" fill="#ca7759"/>
+<text x="1059.23" y="445.00" fill="white" font-size="15" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">0.30×</text>
+<rect x="1014.69" y="478.00" width="89.08" height="55.00" fill="#e4bfb2"/>
+<text x="1059.23" y="505.00" fill="#10293D" font-size="15" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">0.71×</text>
+<rect x="1014.69" y="538.00" width="89.08" height="55.00" fill="#dba693"/>
+<text x="1059.23" y="565.00" fill="#10293D" font-size="15" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">0.55×</text>
+<text x="1154.31" y="152.00" fill="#10293D" font-size="16" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">8192</text>
+<rect x="1107.77" y="178.00" width="89.08" height="55.00" fill="#dcaa98"/>
+<text x="1152.31" y="205.00" fill="#10293D" font-size="15" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">0.57×</text>
+<rect x="1107.77" y="238.00" width="89.08" height="55.00" fill="#f2e7e3"/>
+<text x="1152.31" y="265.00" fill="#10293D" font-size="15" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">0.95×</text>
+<rect x="1107.77" y="298.00" width="89.08" height="55.00" fill="#dba794"/>
+<text x="1152.31" y="325.00" fill="#10293D" font-size="15" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">0.55×</text>
+<rect x="1107.77" y="358.00" width="89.08" height="55.00" fill="#bf5933"/>
+<text x="1152.31" y="385.00" fill="white" font-size="15" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">0.19×</text>
+<rect x="1107.77" y="418.00" width="89.08" height="55.00" fill="#cd7f62"/>
+<text x="1152.31" y="445.00" fill="white" font-size="15" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">0.33×</text>
+<rect x="1107.77" y="478.00" width="89.08" height="55.00" fill="#ebd3ca"/>
+<text x="1152.31" y="505.00" fill="#10293D" font-size="15" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">0.84×</text>
+<rect x="1107.77" y="538.00" width="89.08" height="55.00" fill="#d99f8b"/>
+<text x="1152.31" y="565.00" fill="#10293D" font-size="15" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">0.51×</text>
+<text x="1247.38" y="152.00" fill="#10293D" font-size="16" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">16384</text>
+<rect x="1200.85" y="178.00" width="89.08" height="55.00" fill="#e8cabf"/>
+<text x="1245.38" y="205.00" fill="#10293D" font-size="15" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">0.78×</text>
+<rect x="1200.85" y="238.00" width="89.08" height="55.00" fill="#ead2c9"/>
+<text x="1245.38" y="265.00" fill="#10293D" font-size="15" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">0.83×</text>
+<rect x="1200.85" y="298.00" width="89.08" height="55.00" fill="#dba692"/>
+<text x="1245.38" y="325.00" fill="#10293D" font-size="15" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">0.54×</text>
+<rect x="1200.85" y="358.00" width="89.08" height="55.00" fill="#be552e"/>
+<text x="1245.38" y="385.00" fill="white" font-size="15" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">0.17×</text>
+<rect x="1200.85" y="418.00" width="89.08" height="55.00" fill="#EDF1F5"/>
+<text x="1245.38" y="445.00" fill="#10293D" font-size="15" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">—</text>
+<rect x="1200.85" y="478.00" width="89.08" height="55.00" fill="#ead0c6"/>
+<text x="1245.38" y="505.00" fill="#10293D" font-size="15" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">0.82×</text>
+<rect x="1200.85" y="538.00" width="89.08" height="55.00" fill="#d89e89"/>
+<text x="1245.38" y="565.00" fill="#10293D" font-size="15" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">0.50×</text>
+<text x="1340.46" y="152.00" fill="#10293D" font-size="16" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">32768</text>
+<rect x="1293.92" y="178.00" width="89.08" height="55.00" fill="#c97253"/>
+<text x="1338.46" y="205.00" fill="white" font-size="15" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">0.28×</text>
+<rect x="1293.92" y="238.00" width="89.08" height="55.00" fill="#ebd2c9"/>
+<text x="1338.46" y="265.00" fill="#10293D" font-size="15" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">0.83×</text>
+<rect x="1293.92" y="298.00" width="89.08" height="55.00" fill="#e1b7a8"/>
+<text x="1338.46" y="325.00" fill="#10293D" font-size="15" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">0.66×</text>
+<rect x="1293.92" y="358.00" width="89.08" height="55.00" fill="#EDF1F5"/>
+<text x="1338.46" y="385.00" fill="#10293D" font-size="15" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">—</text>
+<rect x="1293.92" y="418.00" width="89.08" height="55.00" fill="#EDF1F5"/>
+<text x="1338.46" y="445.00" fill="#10293D" font-size="15" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">—</text>
+<rect x="1293.92" y="478.00" width="89.08" height="55.00" fill="#e5c4b8"/>
+<text x="1338.46" y="505.00" fill="#10293D" font-size="15" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">0.74×</text>
+<rect x="1293.92" y="538.00" width="89.08" height="55.00" fill="#d9a18d"/>
+<text x="1338.46" y="565.00" fill="#10293D" font-size="15" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">0.52×</text>
+<text x="775.00" y="633.00" fill="#435C70" font-size="17" font-family="Segoe UI,DejaVu Sans,sans-serif" font-weight="400" text-anchor="middle" dominant-baseline="central">Batch size   ·   — indicates no verified pair</text>
+</svg>
