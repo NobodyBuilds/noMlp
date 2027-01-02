@@ -216,10 +216,9 @@ The test used two hidden layers of width 64 or 128, 16 inputs and outputs, no bi
 
 ### Correctness and reproduction
 
-The first Adam update exceeded the FP64 reference tolerance on Large at batches 16 through 1,024 for noMlp and eager PyTorch. Both additional PyTorch modes failed Large at batch 256. noMlp also failed Medium at batch 16. All 17 failed cases were excluded. The [report](benchmarks/BENCHMARK_REPORT.md) lists the exact cases and analyzes the Medium discrepancy.
+The first Adam update exceeded the FP64 reference tolerance on Large at batches 16 through 1,024 for noMlp and eager PyTorch. Both additional PyTorch modes failed Large at batch 256. noMlp also failed Medium at batch 16. All 17 failed cases were excluded.
 
-Follow the [setup instructions](benchmarks/README.md), then run `python benchmarks/run.py --with-modes`. Regenerate the report and [figures](benchmarks/results/graphs/) from saved measurements with `python benchmarks/report.py`.
-
+\
 ## Project status and plans
 
 noMlp is under active development. Planned work includes further CUDA kernel tuning, reducing host–device transfers, and adding an API for selecting CUDA streams.
