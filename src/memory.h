@@ -3,53 +3,43 @@
 #include <vector>
 #include "globals.h"
 #include <cuda_runtime.h>
-#include "backpropkernels.cuh"
-
-
-
-
-
 
 inline bool allocatemlpmemory(noMlp &m)
 {
-    modelconfig &model = m.modeldata;
+    const auto &model = m.modeldata;
+    const std::size_t element_size = sizeoffp(m.precision());
+    const std::size_t node_count = static_cast<std::size_t>(model.batchsize) * m.nodedatabuffersize;
+    const std::size_t input_count = static_cast<std::size_t>(model.batchsize) * model.node_in;
+    const std::size_t output_count = static_cast<std::size_t>(model.batchsize) * model.node_out;
+    const std::size_t weight_bytes = m.weightbuffersize * element_size;
+    const std::size_t bias_bytes = m.biasbuffersize * element_size;
+    const auto loss_size = dispatch_precision(m.precision(), [&]<typename fp> {
+        return sizeof(ComputeType<fp>);
+    });
 
-    if (!getmem(m.d_weights, m.weightbuffersize * sizeof(float), "device weights")) return false;
-    if (!getmem(m.column_major_weights, m.weightbuffersize * sizeof(float), "device column-major weights")) return false;
-    if(!getmem(m.colum_index,m.weightbuffersize*sizeof(float),"column indices "))return false;
-    if (!getmem(m.d_bias, m.biasbuffersize * sizeof(float), "device bias")) return false;
-    if (!getmem(m.d_nodevals, static_cast<size_t>(model.batchsize) * m.nodedatabuffersize * sizeof(float), "device node values")) return false;
-    if (!getmem(m.d_preact, static_cast<size_t>(model.batchsize) * m.nodedatabuffersize * sizeof(float), "device preactivations")) return false;
-    if (!getmem(m.d_delta, static_cast<size_t>(model.batchsize) * m.nodedatabuffersize * sizeof(float), "device deltas")) return false;
+    if (!getmem(m.d_weights, weight_bytes, "device weights") ||
+        !getmem(m.column_major_weights, weight_bytes, "device column-major weights") ||
+        !getmem(m.d_bias, bias_bytes, "device bias") ||
+        !getmem(m.d_nodevals, node_count * element_size, "device node values") ||
+        !getmem(m.d_preact, node_count * element_size, "device preactivations") ||
+        !getmem(m.d_outputs, output_count * sizeof(float), "float device API outputs") ||
+        !getmem(m.d_inputs, input_count * element_size, "device inputs") ||
+        !getmem(m.d_target, output_count * element_size, "device targets") ||
+        !getmem(m.d_delta, node_count * element_size, "device deltas") ||
+        !getmem(m.d_inputs_grad, input_count * element_size, "device input gradients") ||
+        !getmem(m.weights_grad, weight_bytes, "device weight gradients") ||
+        !getmem(m.bias_grad, bias_bytes, "device bias gradients") ||
+        !getmem(m.colum_index, m.weightbuffersize * sizeof(int), "column indices") ||
+        !getmem(m.d_loss, loss_size, "device batch loss") ||
+        !memset(m.weights_grad, 0, weight_bytes, "device weight gradients") ||
+        !memset(m.bias_grad, 0, bias_bytes, "device bias gradients"))
+        return false;
 
-    if(!getmem(m.d_outputs, static_cast<size_t>(model.batchsize) * model.node_out * sizeof(float), "device outputs")) return false;
-
-    const size_t input_capacity = static_cast<size_t>(model.batchsize) * model.node_in;
-    const size_t target_capacity = static_cast<size_t>(model.batchsize) * model.node_out;
-        
-    if (!getmem(m.d_inputs, input_capacity * sizeof(float), "device inputs")) return false;
-    if (!getmem(m.d_target, target_capacity * sizeof(float), "device targets")) return false;
-    if (!getmem(m.d_inputs_grad, input_capacity * sizeof(float), "device input gradients")) return false;
-
-    if (!getmem(m.weights_grad, m.weightbuffersize * sizeof(float), "device weights gradients")) return false;
-    if (!getmem(m.bias_grad, m.biasbuffersize * sizeof(float), "device bias gradients")) return false;
-
-
-    if (!memset(m.weights_grad, 0, m.weightbuffersize * sizeof(float), "device weights gradients")) return false;
-    if (!memset(m.bias_grad, 0, m.biasbuffersize * sizeof(float), "device bias gradients")) return false;
-
-    if (!memCopy(m.d_weights, m.host_weights_array.data(), m.weightbuffersize * sizeof(float), cudaMemcpyHostToDevice, "weights to device")) return false;
-    if (!memCopy(m.d_bias, m.host_bias_array.data(), m.biasbuffersize * sizeof(float), cudaMemcpyHostToDevice, "bias to device")) return false;
-
-
-
-
-    convert_weights_to_column_major(m);
-
-
-
-
-    return true;
+    return dispatch_precision(m.precision(), [&]<typename fp> {
+        return copy_from_host<fp>(m.d_weights, m.host_weights_array.data(), m.weightbuffersize, "weights to device") &&
+               copy_from_host<fp>(m.d_bias, m.host_bias_array.data(), m.biasbuffersize, "bias to device") &&
+               convert_weights_to_column_major(m);
+    });
 }
 
 void noMlp::close(){
@@ -57,7 +47,7 @@ void noMlp::close(){
 
 
     bool success = true;
-    
+
     if (!freemem(d_inputs,"device inputs")) success = false;
     if (!freemem(d_target,"device targets")) success = false;
     if (!freemem(d_weights,"device weights")) success = false;
@@ -70,6 +60,8 @@ void noMlp::close(){
     if (!freemem(bias_grad,"device bias gradients")) success = false;
     if (!freemem(column_major_weights,"device column-major weights")) success = false;
     if (!freemem(d_outputs,"device outputs")) success = false;
+    if (!freemem(d_loss, "device batch loss")) success = false;
+    if (!freemem(device_api_input_grad_, "float device API input gradients")) success = false;
     if (!freemem(colum_index,"column indices")) success = false;
 
 
@@ -81,7 +73,7 @@ active_input_ptr = nullptr;
 
     clearadam(*this);
 
-    
+
 
     std::vector<layerstruct>().swap(layers);
     std::vector<float>().swap(host_outputs);
@@ -95,8 +87,8 @@ active_input_ptr = nullptr;
     accumulated_samples = 0;
     activationInt = 0;
     first_itr = true;
+    inusebatchsize = 0;
+    precision_ = floatType::FP32;
     modeldata = modelconfig{};
     iscolumn_indices_initilized = false;
 }
-
-

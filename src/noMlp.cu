@@ -41,6 +41,12 @@ bool setmodelactivation(noMlp& m) {
 }
 
 void noMlp::init(modelconfig& model ){
+    if (sizeoffp(model.float_precision) == 0)
+    {
+        printf("nomlp: invalid model precision\n");
+        return;
+    }
+
     modelconfig config;
     try {
         config = model;
@@ -51,12 +57,13 @@ void noMlp::init(modelconfig& model ){
     close();
     if (d_inputs != nullptr || d_target != nullptr || d_weights != nullptr ||
         d_bias != nullptr || d_nodevals != nullptr || d_preact != nullptr ||
-        d_delta != nullptr || adam_weights != nullptr ||
+        d_delta != nullptr || d_loss != nullptr || device_api_input_grad_ != nullptr || adam_weights != nullptr ||
         adam_bias != nullptr) {
         printf("nomlp: could not release existing buffers; initialization stopped\n");
         return;
     }
     modeldata = std::move(config);
+    precision_ = modeldata.float_precision;
 
     
 
@@ -80,20 +87,19 @@ void noMlp::init(modelconfig& model ){
             return;
         }
         initWB(*this);
+        if (!allocatemlpmemory(*this) || !initadam(*this) ||
+            (precision_ != floatType::FP32 &&
+             !getmem(device_api_input_grad_, static_cast<std::size_t>(modeldata.batchsize) *
+                     modeldata.node_in * sizeof(float), "float device API input gradients")))
+        {
+            close();
+            return;
+        }
     } catch (const std::exception &error) {
         printf("nomlp: model initialization failed: %s\n", error.what());
         close();
         return;
     }
-    if (!allocatemlpmemory(*this)) {
-        close();
-        return;
-    }
-    if (!initadam(*this)) {
-        close();
-        return;
-    }
-
     size_t freeVRAM, totalVRAM;
 
    cudaMemGetInfo(&freeVRAM, &totalVRAM);

@@ -14,10 +14,12 @@ static void init() {
     m.init(c);
     if (!m.adam_bias || !m.d_outputs) throw std::runtime_error("noMlp allocation failed");
     for (auto l:m.layers)
-        params.push_back({m.d_weights+l.weight_index,m.d_bias+l.bias_index,
-                          m.weights_grad+l.weight_index,m.bias_grad+l.bias_index});
-    x=m.d_inputs;
-    target=m.d_target;
+        params.push_back({static_cast<float *>(m.d_weights) + l.weight_index,
+                          static_cast<float *>(m.d_bias) + l.bias_index,
+                          static_cast<float *>(m.weights_grad) + l.weight_index,
+                          static_cast<float *>(m.bias_grad) + l.bias_index});
+    x = static_cast<float *>(m.d_inputs);
+    target = static_cast<float *>(m.d_target);
     // memory.h and adam.h, including the transpose index and unused host-API buffers.
     allocated=4ull*(6ull*m.weightbuffersize+4ull*m.biasbuffersize+
         batch*(3ull*m.nodedatabuffersize+2ull*(c.node_in+c.node_out)));

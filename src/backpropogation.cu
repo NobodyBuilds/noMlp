@@ -1,251 +1,132 @@
 #include "noMlp.h"
-#include "globals.h"
-#include "activations.h"
-#include <cuda_runtime.h>
-#include <device_launch_parameters.h>
-#include "adam.h"
 #include "backpropkernels.cuh"
-#include <cmath>
-#include <vector>
+#include "precision.cuh"
 
-__global__ void input_grads(int nin, int nout, int batchsize, int nodedatasize, const float *__restrict__ d_delta, const float *__restrict__ d_weights, float *__restrict__ d_inputs_grad)
+template <typename fp>
+__global__ void input_grads(
+	int nin, int nout, int nodedatasize, const void *__restrict__ d_delta,
+	const void *__restrict__ d_weights, void *__restrict__ d_inputs_grad)
 {
+	const fp *delta = static_cast<const fp *>(d_delta);
+	const fp *weights = static_cast<const fp *>(d_weights);
+	fp *inputs_grad = static_cast<fp *>(d_inputs_grad);
+
 	int idx = blockIdx.x * blockDim.x + threadIdx.x;
 	int batch = blockIdx.y;
 
 	if (idx >= nin)
 		return;
 
-	float grad_sum = 0.0f;
+	using Compute = ComputeType<fp>;
+	Compute grad_sum = 0;
 	for (int j = 0; j < nout; ++j)
 	{
 		int delta_index = batch * nodedatasize + j;
 		int weight_index = j * nin + idx;
-		grad_sum += d_delta[delta_index] * d_weights[weight_index];
+		grad_sum += static_cast<Compute>(delta[delta_index]) * static_cast<Compute>(weights[weight_index]);
 	}
-	d_inputs_grad[batch * nin + idx] = grad_sum;
+	inputs_grad[batch * nin + idx] = static_cast<fp>(grad_sum);
 }
 
-std::vector<float> noMlp::backward(const std::vector<float> &targets, int batchsize, bool externeal_gradient)
+template <typename fp>
+bool launch_backward(noMlp &m, int curbatch, const void *targets, bool external_gradient)
 {
+    if (!launchcompute_delta<fp>(m, curbatch, targets, external_gradient))
+        return false;
 
+    const int nin = m.layers.front().node_in;
+    const int threads = nin >= 1024 ? 1024 : nin >= 512 ? 512 : nin >= 256 ? 256 :
+                        nin >= 128 ? 128 : nin >= 64 ? 64 : 32;
+    const dim3 grid((nin + threads - 1) / threads, curbatch);
+    input_grads<fp><<<grid, threads>>>(nin, m.layers.front().node_out, m.nodedatabuffersize,
+                                       m.d_delta, m.column_major_weights, m.d_inputs_grad);
+    if (!geterror("launch input gradients", cudaGetLastError()))
+        return false;
 
-if (active_input_ptr == nullptr)
-    return {};
-	
-	int curbatch = batchsize == -1 ? modeldata.batchsize : batchsize;
-	if (curbatch > modeldata.batchsize || inusebatchsize != curbatch)
-	{
-		printf("the batchsize is larger than the model initilized batchsize , the bactchsize should be less than or equal to the model batchsize \n");
-		return {};
-	}
+    for (int l = m.layers_count - 1; l >= 0; --l)
+    {
+        const auto &layer = m.layers[l];
+        const int previous = l == 0 ? 0 : m.layers[l - 1].nodedata_index;
+        const dim3 biasThreads(32, 16);
+        const int biasBlocks = (layer.node_out + biasThreads.x - 1) / biasThreads.x;
+        const auto biasShared = static_cast<std::size_t>(biasThreads.x) * biasThreads.y *
+                                sizeof(ComputeType<fp>);
+        accumulate_grad_bias<fp><<<biasBlocks, biasThreads, biasShared>>>(
+            layer.node_out, layer.nodedata_index, layer.bias_index, m.d_delta,
+            m.nodedatabuffersize, curbatch, m.bias_grad);
+        if (!geterror("launch bias gradients", cudaGetLastError()))
+            return false;
 
-	if (targets.size() != curbatch * modeldata.node_out)
-	{
-		printf("invalid targets size \n");
-		return {};
-	}
+        const dim3 weightThreads(32, 32);
+        const dim3 weightBlocks((layer.node_out + weightThreads.x - 1) / weightThreads.x,
+                                (layer.node_in + weightThreads.y - 1) / weightThreads.y);
+        acumulate_grad_weights<fp><<<weightBlocks, weightThreads>>>(
+            layer.node_out, layer.node_in, l, layer.weight_index, layer.nodedata_index, previous,
+            m.d_delta, m.active_input_ptr, m.d_nodevals, m.nodedatabuffersize, curbatch, m.weights_grad);
+        if (!geterror("launch weight gradients", cudaGetLastError()))
+            return false;
+    }
+    return true;
+}
 
+std::vector<float> noMlp::backward(const std::vector<float> &targets, int batchsize, bool external_gradient)
+{
+    const int curbatch = batchsize == -1 ? modeldata.batchsize : batchsize;
+    if (active_input_ptr == nullptr || curbatch <= 0 || curbatch != inusebatchsize ||
+        curbatch > modeldata.batchsize || targets.size() != static_cast<std::size_t>(curbatch) * modeldata.node_out)
+        return {};
 
-	noMlp &m = *this;
-	if (curbatch <= 0 || m.layers.empty() || m.d_delta == nullptr ||
-		m.d_weights == nullptr || m.d_bias == nullptr || m.d_target == nullptr ||
-		m.d_inputs == nullptr || m.d_nodevals == nullptr || m.d_preact == nullptr ||
-		m.adam_weights == nullptr || m.adam_bias == nullptr)
-	{
-		printf("nomlp: invalid model state for  backward\n");
-		return {};
-	}
-	size_t bytes = (curbatch * modeldata.node_out) * sizeof(float);
+    const bool success = dispatch_precision(precision(), [&]<typename fp> {
+        if (!copy_from_host<fp>(d_target, targets.data(), targets.size(), "copy backward targets") ||
+            !launch_backward<fp>(*this, curbatch, d_target, external_gradient))
+            return false;
 
-	if (!geterror(" gradient copy to device ", cudaMemcpy(d_target, targets.data(), bytes, cudaMemcpyHostToDevice)))
-	{
-		return {};
-	}
+        const auto count = static_cast<std::size_t>(curbatch) * modeldata.node_in;
+        host_weights_array.resize(count);
+        return copy_to_host<fp>(host_weights_array.data(), d_inputs_grad, count, 1, count, 0,
+                                "copy input gradients");
+    });
+    if (!success)
+        return {};
 
-	int threads = 1024;
-
-	for (int l = m.layers_count - 1; l >= 0; l--)
-	{
-
-		int d = m.layers[l].nodedata_index;
-		int n = m.layers[l].node_out;
-		int l1out = 0, l1w = 0, l1d = 0, l1nin = 0;
-
-		if (l < m.layers_count - 1)
-		{
-			l1out = m.layers[l + 1].node_out;
-			l1w = m.layers[l + 1].weight_index;
-			l1d = m.layers[l + 1].nodedata_index;
-			l1nin = m.layers[l + 1].node_in;
-		}
-
-		bool outlayer = (l == m.layers_count - 1) ? 1 : 0;
-
-
-		bool softmax = modeldata.output_mode == outputmode::softmaxCrossEntrophy;
-
-		  dim3 block(64,8);
-        int tm =block.y;
-        int tn=block.x;
-        int tk =64;
-
-        dim3 grid(
-            (n + tn - 1) / tn,
-            (curbatch + tm- 1) / tm);
-
-            size_t smem_bytes =(tm*tk+tk*tn)*sizeof(float);
-		compute_delta<<<grid, block,smem_bytes>>>(n, d, l1out, l1w, l1nin, l1d, outlayer, m.d_nodevals, m.d_delta, m.column_major_weights, m.d_target, m.d_preact, m.nodedatabuffersize, m.activationInt, externeal_gradient, softmax,curbatch);
-	}
-	int nin = m.layers[0].node_in;
-		threads = nin >= 1024 ? 1024 : nin >= 512 ? 512: nin>=256?256:nin >=128?128 :nin>=64 ?64 :32;
-
-	dim3 grid((nin + threads - 1) / threads, curbatch);
-
-
-	input_grads<<<grid, threads>>>(nin, m.layers[0].node_out, curbatch, m.nodedatabuffersize, m.d_delta, m.column_major_weights, m.d_inputs_grad);
-
-	for (int l = layers_count - 1; l >= 0; l--)
-	{
-		const int nin = layers[l].node_in;
-		const int l1d = l == 0 ? 0 : layers[l - 1].nodedata_index;
-		const int lw = layers[l].weight_index;
-		const int d = layers[l].nodedata_index;
-		const int lb = layers[l].bias_index;
-
-		const dim3 biasThreads(32, 16);
-		const int biasBlocks = (layers[l].node_out + biasThreads.x - 1) / biasThreads.x;
-		const std::size_t biasShared =
-			static_cast<std::size_t>(biasThreads.x) * biasThreads.y * sizeof(float);
-		accumulate_grad_bias<<<biasBlocks, biasThreads, biasShared>>>(
-			layers[l].node_out, d, lb, d_delta, d_bias,
-			nodedatabuffersize, curbatch, bias_grad);
-
-		const dim3 weightThreads(32, 32);
-		const dim3 weightBlocks(
-			(layers[l].node_out + weightThreads.x - 1) / weightThreads.x,
-			(nin + weightThreads.y - 1) / weightThreads.y);
-		acumulate_grad_weights<<<weightBlocks, weightThreads>>>(
-			layers[l].node_out, nin, l, lw, d, l1d,
-			d_delta, active_input_ptr, d_weights, d_nodevals,
-			nodedatabuffersize, curbatch, weights_grad);
-	}
-
-	host_weights_array.resize(curbatch * m.modeldata.node_in);
-
-	if (!geterror("input gradients cpy to host", cudaMemcpy(host_weights_array.data(), d_inputs_grad, curbatch * m.modeldata.node_in * sizeof(float), cudaMemcpyDeviceToHost)))
-	{
-		return {};
-	}
-
-	accumulated_samples += curbatch;
-
-	return host_weights_array;
+    accumulated_samples += curbatch;
+    return host_weights_array;
 }
 
 float *noMlp::backward_device(float *targets, int batchsize, bool external_gradient)
 {
+    const int curbatch = batchsize == -1 ? modeldata.batchsize : batchsize;
+    if (targets == nullptr || active_input_ptr == nullptr || curbatch <= 0 ||
+        curbatch > modeldata.batchsize || curbatch != inusebatchsize)
+        return nullptr;
 
-	noMlp &m = *this;
+    float *result = dispatch_precision(precision(), [&]<typename fp>() -> float * {
+        const void *model_targets = targets;
+        if constexpr (!std::is_same_v<fp, float>)
+        {
+            if (!convert_device<fp, float>(d_target, targets, modeldata.node_out, curbatch,
+                                           modeldata.node_out, 0))
+                return nullptr;
+            model_targets = d_target;
+        }
+        if (!launch_backward<fp>(*this, curbatch, model_targets, external_gradient))
+            return nullptr;
+        if constexpr (std::is_same_v<fp, float>)
+            return static_cast<float *>(d_inputs_grad);
+        else
+        {
+            if (!convert_device<float, fp>(device_api_input_grad_, d_inputs_grad, modeldata.node_in,
+                                           curbatch, modeldata.node_in, 0))
+                return nullptr;
+            return device_api_input_grad_;
+        }
+    });
 
-	if (active_input_ptr == nullptr)
-    return nullptr;
-
-	int curbatch = batchsize == -1 ? modeldata.batchsize : batchsize;
-	if (curbatch > modeldata.batchsize || inusebatchsize != curbatch)
-	{
-		printf("the batchsize is larger than the model initilized batchsize , the bactchsize should be less than or equal to the model batchsize \n");
-		return nullptr;
-	}
-
-	if (targets == nullptr ||
-    curbatch <= 0 ||
-    curbatch > modeldata.batchsize ||
-    layers.empty() ||
-    d_outputs == nullptr)
-{
-    return nullptr;
-}
-	size_t bytes = (curbatch * modeldata.node_out) * sizeof(float);
-
-	// if(!geterror("target cpy to device", cudaMemcpyAsync(
-	// 	d_target,
-	// 	targets,
-	// 	bytes,
-	// 	cudaMemcpyDeviceToDevice))){
-	// 		return nullptr;
-	// 	}
-	//we dont need the cpy we can just pass the tragets as it is
-	int threads = 1024;
-
-	for (int l = layers_count - 1; l >= 0; l--)
-	{
-
-		int d = layers[l].nodedata_index;
-		int n = layers[l].node_out;
-		int l1out = 0, l1w = 0, l1d = 0, l1nin = 0;
-
-		if (l < layers_count - 1)
-		{
-			l1out = layers[l + 1].node_out;
-			l1w = layers[l + 1].weight_index;
-			l1d = layers[l + 1].nodedata_index;
-			l1nin = layers[l + 1].node_in;
-		}
-		bool outlayer = (l == m.layers_count - 1) ? 1 : 0;
-
-
-		bool softmax = modeldata.output_mode == outputmode::softmaxCrossEntrophy;
-
-		 dim3 block(64,8);
-        int tm =block.y;
-        int tn=block.x;
-        int tk =64;
-
-        dim3 grid(
-            (n + tn - 1) / tn,
-            (curbatch + tm- 1) / tm);
-
-            size_t smem_bytes =(tm*tk+tk*tn)*sizeof(float);
-		compute_delta<<<grid, block,smem_bytes>>>(n, d, l1out, l1w, l1nin, l1d, outlayer, m.d_nodevals, m.d_delta, m.column_major_weights, targets, m.d_preact, m.nodedatabuffersize, m.activationInt, external_gradient, softmax,curbatch);
-	}
-	int nin = m.layers[0].node_in;
-	threads = nin >= 1024 ? 1024 : nin >= 512 ? 512: nin>=256?256:nin >=128?128 :nin>=64 ?64 :32;
-											
-	dim3 grid((nin + threads - 1) / threads, curbatch);
-
-
-	input_grads<<<grid, threads>>>(nin, m.layers[0].node_out, curbatch, m.nodedatabuffersize, m.d_delta, m.column_major_weights, m.d_inputs_grad);
-
-	for (int l = layers_count - 1; l >= 0; l--)
-	{
-		const int nin = layers[l].node_in;
-		const int l1d = l == 0 ? 0 : layers[l - 1].nodedata_index;
-		const int lw = layers[l].weight_index;
-		const int d = layers[l].nodedata_index;
-		const int lb = layers[l].bias_index;
-
-		const dim3 biasThreads(32, 16);
-		const int biasBlocks = (layers[l].node_out + biasThreads.x - 1) / biasThreads.x;
-		const std::size_t biasShared =
-			static_cast<std::size_t>(biasThreads.x) * biasThreads.y * sizeof(float);
-		accumulate_grad_bias<<<biasBlocks, biasThreads, biasShared>>>(
-			layers[l].node_out, d, lb, d_delta, d_bias,
-			nodedatabuffersize, curbatch, bias_grad);
-
-		const dim3 weightThreads(32, 32);
-		const dim3 weightBlocks(
-			(layers[l].node_out + weightThreads.x - 1) / weightThreads.x,
-			(nin + weightThreads.y - 1) / weightThreads.y);
-		acumulate_grad_weights<<<weightBlocks, weightThreads>>>(
-			layers[l].node_out, nin, l, lw, d, l1d,
-			d_delta, active_input_ptr, d_weights, d_nodevals,
-			nodedatabuffersize, curbatch, weights_grad);
-	}
-
-	accumulated_samples += curbatch;
-
-	active_input_ptr = nullptr;
-inusebatchsize = 0;
-	return d_inputs_grad;
+    if (result != nullptr)
+    {
+        accumulated_samples += curbatch;
+        active_input_ptr = nullptr;
+        inusebatchsize = 0;
+    }
+    return result;
 }

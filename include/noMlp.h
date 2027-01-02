@@ -4,6 +4,8 @@
 #include <string_view>
 #include <cstdio>
 #include <cuda_runtime.h>
+#include <cuda_fp16.h>
+#include <cuda_bf16.h>
 
 #define nomlp_debug false
 
@@ -54,6 +56,15 @@ enum class activationType
     leakyRelu,
     silu
 };
+
+enum class floatType
+{
+    FP64, // double
+    FP32, // float
+    FP16, //__half
+    BF16  //__nv_bfloat16
+};
+
 struct modelconfig
 {
     int node_in = 0;
@@ -65,6 +76,7 @@ struct modelconfig
 
     outputmode output_mode = outputmode::linearMse;
     activationType activation = activationType::tanh;
+    floatType float_precision = floatType::FP32; // Applied by init().
 
     std::vector<int> network;
 };
@@ -72,6 +84,9 @@ struct modelconfig
 class noMlp
 {
 private:
+    floatType precision_ = floatType::FP32;
+    float *device_api_input_grad_ = nullptr;
+
 public:
     std::vector<layerstruct> layers;
     std::vector<float> host_outputs;
@@ -82,23 +97,33 @@ public:
     std::vector<float> batchTargets;
     int layers_count = 0;
 
-    float *d_inputs = nullptr;
-    float *d_target = nullptr;
+    // Inputs and targets
+    void *d_inputs = nullptr;
+    void *d_target = nullptr;
 
-    float *d_weights = nullptr;
-    float *column_major_weights = nullptr;
-    int *colum_index = nullptr;
+    // Parameters
+    void *d_weights = nullptr;
+    void *column_major_weights = nullptr;
+    void *d_bias = nullptr;
+
+    // Activations
+    void *d_nodevals = nullptr;
+    void *d_preact = nullptr;
+    void *d_outputs = nullptr; // Float output buffer for forward_device().
+    void *d_loss = nullptr;
+
+    // Gradients
+    void *d_inputs_grad = nullptr;
+    void *d_delta = nullptr;
+    void *weights_grad = nullptr;
+    void *bias_grad = nullptr;
+
+    // Optimizer states
+    void *adam_weights = nullptr; // x = m, y = v
+    void *adam_bias = nullptr;    // x = m, y = v
+
     bool iscolumn_indices_initilized = false;
-    float *d_bias = nullptr;
-    float *d_inputs_grad = nullptr;
-    float *d_nodevals = nullptr;
-    float *d_preact = nullptr;
-    float *d_delta = nullptr;
-    float *d_outputs = nullptr;
-    float2 *adam_weights = nullptr; // x= m,y=v;
-    float2 *adam_bias = nullptr;    // x= m,y=v;
-    float *weights_grad = nullptr;
-    float *bias_grad = nullptr;
+    void *colum_index = nullptr;
     bool first_itr = true;
     int adam_step = 1;
     int accumulated_samples = 0;
@@ -108,11 +133,13 @@ public:
     int activationInt = 1;
     int inusebatchsize = 0;
 
-    const float *active_input_ptr = nullptr;
+    const void *active_input_ptr = nullptr;
 
     modelconfig modeldata;
 
     void init(modelconfig &model);
+
+    floatType precision() const noexcept { return precision_; }
 
     void close();
 
@@ -148,6 +175,7 @@ public:
     void getWeights(std::vector<float> &constainer);
     void getBias(std::vector<float> &constainer);
 
+    // Device API inputs and results are float in every model precision.
     float *forward_device(float *inputs, int batchsize = -1);
 
     float *backward_device(float *targets, int batchsize, bool external_gradient = false);

@@ -1,59 +1,60 @@
 #include <cuda_runtime.h>
 #include "noMlp.h"
-#include "backpropkernels.cuh"
 #include "globals.h"
-
 
 void noMlp::uploadCustomWeights(std::vector<float> &weights)
 {
-
-    if (weights.size() != weightbuffersize)
+    if (weights.size() != weightbuffersize || d_weights == nullptr)
     {
-        printf("custom weights does not match current network structre \n");
+        printf("nomlp: custom weights must match the initialized network\n");
         return;
     }
 
-    if (!geterror("uploading custom weights", cudaMemcpy(d_weights, weights.data(), weightbuffersize * sizeof(float), cudaMemcpyHostToDevice)))
-    {
-        return;
-    }
-    convert_weights_to_column_major(*this);
+    if (dispatch_precision(precision(), [&]<typename fp> {
+            return copy_from_host<fp>(d_weights, weights.data(), weights.size(), "upload custom weights");
+        }))
+        convert_weights_to_column_major(*this);
 }
+
 void noMlp::uploadCustomBiases(std::vector<float> &bias)
 {
-
-    if (bias.size() != biasbuffersize)
+    if (bias.size() != biasbuffersize || d_bias == nullptr)
     {
-        printf("custom bias does not match current network structre \n");
+        printf("nomlp: custom biases must match the initialized network\n");
         return;
     }
 
-    if (!geterror("uploading custom bias", cudaMemcpy(d_bias, bias.data(), biasbuffersize * sizeof(float), cudaMemcpyHostToDevice)))
-    {
-        return;
-    }
+    dispatch_precision(precision(), [&]<typename fp> {
+        return copy_from_host<fp>(d_bias, bias.data(), bias.size(), "upload custom biases");
+    });
 }
 
-void noMlp::getWeights(std::vector<float>& constainer){
-    constainer.resize(weightbuffersize);
-    if (!geterror("getting weights copy", cudaMemcpy(constainer.data(), d_weights, weightbuffersize * sizeof(float), cudaMemcpyDeviceToHost)))
-    {
-        return;
-    }
-
-}
-void noMlp::getBias(std::vector<float>& constainer){
-    constainer.resize(biasbuffersize);
-    if (!geterror("getting bias copy", cudaMemcpy(constainer.data(), d_bias, biasbuffersize * sizeof(float), cudaMemcpyDeviceToHost)))
-    {
-        return;
-    }
-
-}
-
-
-__global__ void convertr2c( int *cw, int n, int weight_index, int l_out, int lnin)
+void noMlp::getWeights(std::vector<float> &container)
 {
+    container.resize(weightbuffersize);
+    if (container.empty())
+        return;
+    dispatch_precision(precision(), [&]<typename fp> {
+        return copy_to_host<fp>(container.data(), d_weights, container.size(), 1, container.size(), 0,
+                                "read weights");
+    });
+}
+
+void noMlp::getBias(std::vector<float> &container)
+{
+    container.resize(biasbuffersize);
+    if (container.empty())
+        return;
+    dispatch_precision(precision(), [&]<typename fp> {
+        return copy_to_host<fp>(container.data(), d_bias, container.size(), 1, container.size(), 0,
+                                "read biases");
+    });
+}
+
+template <typename Index>
+__global__ void convertr2c(void *indices, int n, int weight_index, int l_out, int lnin)
+{
+    Index *cw = static_cast<Index *>(indices);
     int i = blockIdx.x * blockDim.x + threadIdx.x;
     if (i >= n)
         return;
@@ -63,43 +64,44 @@ __global__ void convertr2c( int *cw, int n, int weight_index, int l_out, int lni
     cw[weight_index + i] = weight_index + input * l_out + output;
 }
 
-__global__ void setcolumnweights(int n,const int* __restrict__ indices, float* buffer ,const float* __restrict__ weights){
+template <typename fp, typename Index>
+__global__ void setcolumnweights(int n, const void *__restrict__ indices, void *buffer,
+                                 const void *__restrict__ weights)
+{
+    const Index *column_indices = static_cast<const Index *>(indices);
+    fp *column_weights = static_cast<fp *>(buffer);
+    const fp *row_weights = static_cast<const fp *>(weights);
 
     int i =blockIdx.x*blockDim.x+threadIdx.x;
     if(i>= n)return;
 
-    buffer[i] = weights[indices[i]];
+    column_weights[i] = row_weights[column_indices[i]];
 
 }
 
 
-void convert_weights_to_column_major(noMlp &m)
-{   
-    if(!m.iscolumn_indices_initilized){
-    for (int layer = 0; layer < m.layers_count; ++layer)
+bool convert_weights_to_column_major(noMlp &m)
+{
+    if (!m.iscolumn_indices_initilized)
     {
-        const layerstruct &weights = m.layers[layer];
-        const int l_out = weights.node_out;
-        const int lnin = weights.node_in;
-        const int weight_index = weights.weight_index;
-        const size_t layer_weight_size = static_cast<size_t>(lnin) * l_out;
-
-        convertr2c<<<(layer_weight_size + 255) / 256, 256>>>(
-           m.colum_index, static_cast<int>(layer_weight_size),
-            weight_index, l_out, lnin);
+        for (const auto &layer : m.layers)
+        {
+            const auto layer_weight_size = static_cast<std::size_t>(layer.node_in) * layer.node_out;
+            convertr2c<int><<<(layer_weight_size + 255) / 256, 256>>>(
+                m.colum_index, static_cast<int>(layer_weight_size), layer.weight_index,
+                layer.node_out, layer.node_in);
+            if (!geterror("launch weight transpose indices", cudaGetLastError()))
+                return false;
+        }
     }
-    int grid =blocks(m.weightbuffersize,256);
 
-        setcolumnweights<<<grid,256>>>(m.weightbuffersize,m.colum_index,m.column_major_weights,m.d_weights);
-        if(!checkkernel("weights tranpose to column major")) return ;
-     
-
-    m.iscolumn_indices_initilized=true;
-}
-    else{
-        int grid =blocks(m.weightbuffersize,256);
-
-        setcolumnweights<<<grid,256>>>(m.weightbuffersize,m.colum_index,m.column_major_weights,m.d_weights);
-        if(!checkkernel("weights tranpose to column major")) return ;
-    }
+    const int grid = blocks(m.weightbuffersize, 256);
+    const bool success = dispatch_precision(m.precision(), [&]<typename fp> {
+        setcolumnweights<fp, int><<<grid,256>>>(
+            m.weightbuffersize, m.colum_index, m.column_major_weights, m.d_weights);
+        return geterror("launch weight transpose", cudaGetLastError());
+    });
+    if (success)
+        m.iscolumn_indices_initilized = true;
+    return success;
 }

@@ -3,6 +3,8 @@
 #include <string>
 #include <cstdio>
 
+#include "precision.h"
+
 // Shared CUDA launch helpers.
 inline int blocks(int n, int thread)
 {
@@ -56,8 +58,7 @@ inline bool memset(x *ptr, int value, size_t size, const char *label)
     return err == cudaSuccess;
 }
 
-template<typename x> 
-inline bool memCopy(x *dst, const x *src, size_t size, cudaMemcpyKind kind, const char *label)
+inline bool memCopy(void *dst, const void *src, size_t size, cudaMemcpyKind kind, const char *label)
 {
     const cudaError_t err = cudaMemcpy(dst, src, size, kind);
     
@@ -67,4 +68,4 @@ inline bool memCopy(x *dst, const x *src, size_t size, cudaMemcpyKind kind, cons
     return err == cudaSuccess;
 }
 
- void convert_weights_to_column_major(noMlp &m);
+bool convert_weights_to_column_major(noMlp &m);

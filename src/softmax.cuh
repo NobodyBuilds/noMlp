@@ -1,10 +1,6 @@
 #pragma once
 
-#include <cuda_runtime.h>
-#include <cfloat>
 #include "noMlp.h"
 
-
-
-void applySoftmax(noMlp &m, int curbatch);
-//idk
+template <typename fp>
+bool applySoftmax(noMlp &m, int curbatch);

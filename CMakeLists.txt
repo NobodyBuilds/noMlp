@@ -17,7 +17,7 @@ add_library(noMlp STATIC
 )
 target_include_directories(noMlp PUBLIC include)
 target_link_libraries(noMlp PUBLIC CUDA::cudart)
-target_compile_features(noMlp PUBLIC cxx_std_17 PRIVATE cuda_std_17)
+target_compile_features(noMlp PUBLIC cxx_std_20 PRIVATE cuda_std_20)
 set_target_properties(noMlp PROPERTIES
     CUDA_SEPARABLE_COMPILATION ON
     ARCHIVE_OUTPUT_DIRECTORY "$<1:${CMAKE_CURRENT_BINARY_DIR}>"
