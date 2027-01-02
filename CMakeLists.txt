@@ -9,6 +9,20 @@ add_library(noMlp STATIC
     src/checkpoint.cpp
     src/extras.cu
     src/inference_batched.cu
+    src/kernel/accumulate_grad_bias.cu
+    src/kernel/accumulate_grad_weights.cu
+    src/kernel/compute_delta.cu
+    src/kernel/convert_device_buffer.cu
+    src/kernel/convertr2c.cu
+    src/kernel/d_softmax.cu
+    src/kernel/getloss.cu
+    src/kernel/input_grad.cu
+    src/kernel/proposed_tunebias.cu
+    src/kernel/proposed_tuneweights.cu
+    src/kernel/setcolumnweights.cu
+    src/kernel/solvelayersbatch.cu
+    src/kernel/solvelayersbatchinf.cu
+    src/kernel/step_buffer.cu
     src/net.cu
     src/noMlp.cu
     src/softmax.cu

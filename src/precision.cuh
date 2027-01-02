@@ -1,21 +1,6 @@
 #pragma once
 
-#include "precision.h"
-
-template <typename To, typename From>
-static __global__ void convert_device_buffer(std::size_t count, std::size_t cols,
-                                             std::size_t stride, std::size_t offset,
-                                             void *destination, const void *source)
-{
-    const auto index = static_cast<std::size_t>(blockIdx.x) * blockDim.x + threadIdx.x;
-    if (index < count)
-    {
-        const auto *input = static_cast<const From *>(source);
-        auto *output = static_cast<To *>(destination);
-        const auto input_index = offset + (index / cols) * stride + index % cols;
-        output[index] = static_cast<To>(input[input_index]);
-    }
-}
+#include "kernel/kernels.cuh"
 
 template <typename To, typename From>
 bool convert_device(void *destination, const void *source, std::size_t cols,

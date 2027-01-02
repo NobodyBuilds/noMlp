@@ -1,6 +1,7 @@
 #include <cuda_runtime.h>
 #include "noMlp.h"
 #include "globals.h"
+#include "kernel/kernels.cuh"
 
 void noMlp::uploadCustomWeights(std::vector<float> &weights)
 {
@@ -50,35 +51,6 @@ void noMlp::getBias(std::vector<float> &container)
                                 "read biases");
     });
 }
-
-template <typename Index>
-__global__ void convertr2c(void *indices, int n, int weight_index, int l_out, int lnin)
-{
-    Index *cw = static_cast<Index *>(indices);
-    int i = blockIdx.x * blockDim.x + threadIdx.x;
-    if (i >= n)
-        return;
-
-    const int input = i % lnin;
-    const int output = i / lnin;
-    cw[weight_index + i] = weight_index + input * l_out + output;
-}
-
-template <typename fp, typename Index>
-__global__ void setcolumnweights(int n, const void *__restrict__ indices, void *buffer,
-                                 const void *__restrict__ weights)
-{
-    const Index *column_indices = static_cast<const Index *>(indices);
-    fp *column_weights = static_cast<fp *>(buffer);
-    const fp *row_weights = static_cast<const fp *>(weights);
-
-    int i =blockIdx.x*blockDim.x+threadIdx.x;
-    if(i>= n)return;
-
-    column_weights[i] = row_weights[column_indices[i]];
-
-}
-
 
 bool convert_weights_to_column_major(noMlp &m)
 {

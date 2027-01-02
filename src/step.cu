@@ -2,29 +2,7 @@
 #include "adam.h"
 #include "noMlp.h"
 #include "globals.h"
-
-template <typename fp, typename fp2, typename fp4>
-__global__ void step_buffer(int n, int bias_n, void *weights, void *bias,
-                            const void *__restrict__ weights_grad, const void *__restrict__ bias_grad,
-                            void *adam_weights, void *adam_bias, fp4 beta, ComputeType<fp> d_lr, int samples)
-{
-    fp *weight = static_cast<fp *>(weights);
-    fp *bias_value = static_cast<fp *>(bias);
-    const fp *weight_gradient = static_cast<const fp *>(weights_grad);
-    const fp *bias_gradient = static_cast<const fp *>(bias_grad);
-    fp2 *weight_moments = static_cast<fp2 *>(adam_weights);
-    fp2 *bias_moments = static_cast<fp2 *>(adam_bias);
-
-    const int i = blockIdx.x * blockDim.x + threadIdx.x;
-    if (i >= n)
-        return;
-
-    using Compute = ComputeType<fp>;
-    const auto count = static_cast<Compute>(samples);
-    adam_update(weight[i], weight_moments[i], static_cast<Compute>(weight_gradient[i]) / count, d_lr, beta);
-    if (i < bias_n)
-        adam_update(bias_value[i], bias_moments[i], static_cast<Compute>(bias_gradient[i]) / count, d_lr, beta);
-}
+#include "kernel/kernels.cuh"
 
 void noMlp::step()
 {

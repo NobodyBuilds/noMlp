@@ -4,88 +4,12 @@
 #include <device_launch_parameters.h>
 #include "noMlp.h"
 #include "globals.h"
-#include "activations.h"
 #include "adam.h"
 #include "backpropbatched.h"
 #include "backpropkernels.cuh"
+#include "kernel/kernels.cuh"
 
 #include <cmath>
-
-
-template <typename fp, typename fp2, typename fp4>
-__global__ void proposed_tunebias(
-    int n, int d, int lb, const void *dDelta, void *dBias,
-    int nodedatasize, int curbatch, void *adam_bias, fp4 beta, ComputeType<fp> d_lr)
-{
-    const fp *dDelta_ptr = static_cast<const fp *>(dDelta);
-    fp *dBias_ptr = static_cast<fp *>(dBias);
-    fp2* adam_bias_ptr = static_cast<fp2 *>(adam_bias);
-
-    using Compute = ComputeType<fp>;
-    extern __shared__ __align__(alignof(double)) unsigned char shared[];
-    Compute *smem = reinterpret_cast<Compute *>(shared);
-    const int i = blockIdx.x * blockDim.x + threadIdx.x;
-    const int y = threadIdx.y;
-
-    Compute sum = 0;
-    if (i < n)
-    {
-        for (int b = y; b < curbatch; b += blockDim.y)
-            sum += static_cast<Compute>(dDelta_ptr[b * nodedatasize + d + i]);
-        smem[y * blockDim.x + threadIdx.x] = sum;
-    }
-
-    __syncthreads();
-
-    if (y == 0 && i < n)
-    {
-        Compute biasgrad = 0;
-#pragma unroll 8
-        for (int k = 0; k < blockDim.y; ++k)
-            biasgrad += smem[k * blockDim.x + threadIdx.x];
-
-        adam_update(dBias_ptr[lb + i], adam_bias_ptr[lb + i], biasgrad / static_cast<Compute>(curbatch),
-                    d_lr, beta);
-    }
-}
-
-
-template <typename fp, typename fp2, typename fp4>
-__global__ void proposed_tuneweights(
-    int n, int nin, int l, int lw, int d, int l1d,
-    const void *dDelta, const void *ddata, void *dWeights,
-    const void *dNodeData, int nodedatasize, int curbatch,
-    void *adam_weights, fp4 beta, ComputeType<fp> d_lr)
-{
-
-    const fp *dDelta_ptr = static_cast<const fp *>(dDelta);
-    const fp *ddata_ptr = static_cast<const fp *>(ddata);
-    fp *dWeights_ptr = static_cast<fp *>(dWeights);
-    const fp *dNodeData_ptr = static_cast<const fp *>(dNodeData);
-    fp2 *adam_weights_ptr = static_cast<fp2 *>(adam_weights);
-
-
-
-    const int i = blockIdx.x * blockDim.x + threadIdx.x;
-    const int k = blockIdx.y * blockDim.y + threadIdx.y;
-    if (i >= n || k >= nin)
-        return;
-
-    using Compute = ComputeType<fp>;
-    Compute wgrad = 0;
-    for (int b = 0; b < curbatch; ++b)
-    {
-        const int offset = b * nodedatasize;
-        const fp nodeValue = (l == 0)
-                                    ? ddata_ptr[b * nin + k]
-                                    : dNodeData_ptr[offset + l1d + k];
-        wgrad += static_cast<Compute>(dDelta_ptr[offset + d + i]) * static_cast<Compute>(nodeValue);
-    }
-
-    const int weightIndex = lw + k * n + i;
-    adam_update(dWeights_ptr[weightIndex], adam_weights_ptr[weightIndex],
-                wgrad / static_cast<Compute>(curbatch), d_lr, beta);
-}
 
 template <typename fp, typename fp2, typename fp4>
 bool backpropogationbatch(int cb, noMlp &m)
